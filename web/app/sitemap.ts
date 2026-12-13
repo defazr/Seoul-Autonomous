@@ -128,13 +128,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const no of R3A_NIGHT_ROUTES) {
     entries.push({
       url: `${SITE_URL}/ko/night-bus/${no.toLowerCase()}`,
-      lastModified: no === 'N61' ? '2026-12-13' : no === 'N31' ? '2026-12-11' : nightBusDoc._meta.stopsSource.snapshot,
+      lastModified: no === 'N61' ? '2026-12-13' : no === 'N31' ? '2026-12-14' : nightBusDoc._meta.stopsSource.snapshot,
       changeFrequency: 'monthly' as const,
       priority: 0.7,
       ...(no === 'N31' ? { alternates: { languages: { ko: `${SITE_URL}/ko/night-bus/n31`, en: `${SITE_URL}/en/night-bus/n31`, 'x-default': `${SITE_URL}/en/night-bus/n31` } } } : {}),
     });
     if (no === 'N31') entries.push({
-      url: `${SITE_URL}/en/night-bus/n31`, lastModified: '2026-12-11', changeFrequency: 'monthly', priority: 0.7,
+      url: `${SITE_URL}/en/night-bus/n31`, lastModified: '2026-12-14', changeFrequency: 'monthly', priority: 0.7,
       alternates: { languages: { ko: `${SITE_URL}/ko/night-bus/n31`, en: `${SITE_URL}/en/night-bus/n31`, 'x-default': `${SITE_URL}/en/night-bus/n31` } },
     });
   }
@@ -154,7 +154,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // ko-only pages (no en alternate)
   entries.push({
     url: `${SITE_URL}/ko/night-bus-map`,
-    lastModified: now,
+    lastModified: '2026-12-14',
     changeFrequency: 'monthly' as const,
     priority: 0.7,
   });

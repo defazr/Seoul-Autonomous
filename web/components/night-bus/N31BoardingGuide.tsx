@@ -3,7 +3,7 @@ import type { NightRoute } from '../../lib/night-bus/data';
 import { NIGHT_META } from '../../lib/night-bus/data';
 import { kakaoMapLink, naverMapLink } from '../../lib/v2/map-links';
 import styles from './N31BoardingGuide.module.css';
-import { n31GuideStops } from './n31-guide-stops.mjs';
+import { n31GuideStops, hasItaewonLeg } from './n31-guide-stops.mjs';
 
 const places = [
   { ko: '강남역', en: 'Gangnam', ids: ['23284', '23287'], nextKo: ['신사·이태원·종로', '역삼·삼성·잠실'], nextEn: ['Sinsa, Itaewon, Jongno', 'Yeoksam, Samseong, Jamsil'] },
@@ -82,6 +82,35 @@ export function N31BoardingGuide({ route, locale }: { route: NightRoute; locale:
         </div>
       </div>
 
+      {hasItaewonLeg(route) && (
+        <section aria-labelledby="n31-itaewon">
+          <h3 id="n31-itaewon" tabIndex={-1} className={styles.anchor}>
+            {ko ? '이태원역에서 강남역으로 갈 때, N31은 어느 출구에서 타나요?' : 'Which exit at Itaewon should I use for the N31 to Gangnam?'}
+          </h3>
+          {ko ? (
+            <>
+              <p><strong>4번 출구 쪽 03191 정류장</strong>(이태원역4번출구.해밀턴호텔)에서 <strong>강일동 방면</strong> N31을 타세요. 다음 정류장은 이태원119안전센터(03193)입니다.</p>
+              <p>1번 출구 쪽 <strong>이태원역1번출구.해밀턴호텔(03190)</strong>에도 N31이 섭니다. 여기는 정릉동 방면으로, 다음 정류장은 용산구청.이태원시장(03188)입니다. 두 정류장 이름에 모두 ‘해밀턴호텔’이 들어가니 출구와 다섯 자리 번호를 함께 확인하세요.</p>
+              <p>강남역에서는 <strong>지하철2호선강남역(22011)</strong>에 먼저 섭니다. 강남역 1번 출구로 간다면 한 정류장 더 가서 <strong>강남역1번출구.역삼세무서(23287)</strong>에서 내리세요.</p>
+            </>
+          ) : (
+            <>
+              <p>Take the <strong>N31 toward Gangil-dong (<span lang="ko">강일동</span>)</strong> from <strong>stop 03191 by Exit 4</strong> (<span lang="ko">이태원역4번출구.해밀턴호텔</span>). The next stop is <span lang="ko">이태원119안전센터</span> (03193).</p>
+              <p>Both stop names include <span lang="ko">해밀턴호텔</span> (Hamilton Hotel). Check the exit and the five-digit stop number. The N31 at <strong>Exit 1, stop 03190</strong> (<span lang="ko">이태원역1번출구.해밀턴호텔</span>), goes toward Jeongneung-dong (<span lang="ko">정릉동</span>). Its next stop is <span lang="ko">용산구청.이태원시장</span> (03188).</p>
+              <p>At Gangnam, the bus stops at <strong><span lang="ko">지하철2호선강남역</span> (22011)</strong> first. For Gangnam Exit 1, stay on for one more stop and get off at <strong><span lang="ko">강남역1번출구.역삼세무서</span> (23287)</strong>.</p>
+            </>
+          )}
+          <div className={styles.links}>
+            <a href="#dir-title">{ko ? '방면별 정류장 보기' : 'Stops by direction'}</a>
+            <Link href="/hubs/gangnam-station#stop-23287">{ko ? '강남역 승차 안내 · 23287 위치' : 'Gangnam boarding guide · stop 23287'}</Link>
+          </div>
+          <p className={styles.searchNote}>
+            <a href="https://data.seoul.go.kr/dataList/OA-1095/F/1/datasetView.do" target="_blank" rel="noopener noreferrer">{ko ? '서울 열린데이터광장 노선별 정류소' : 'Seoul Open Data · stops by route'}</a>
+            {ko ? ' 2026년 11월 2일 자료, 이 구간은 12월 13일 대조' : ' · 2 November 2026. This section was checked on 13 December 2026.'}
+          </p>
+        </section>
+      )}
+
       <div className={styles.practical}>
         <div>
           <h3 id="n31-fares" tabIndex={-1} className={styles.anchor}>{ko ? '환승과 요금, 탈 때 확인할 것' : 'Connections and fares: before you board'}</h3>
@@ -101,7 +130,7 @@ export function N31BoardingGuide({ route, locale }: { route: NightRoute; locale:
 
       <aside className={styles.sources} aria-labelledby="n31-sources">
         <h3 id="n31-sources" tabIndex={-1} className={styles.anchor}>{ko ? '공식 정보 출처' : 'Official sources'}</h3>
-        <p><strong>{ko ? '확인일 2026-12-11' : 'Reviewed 11 December 2026'}</strong></p>
+        <p><strong>{ko ? '기본 안내 확인일 2026-12-11' : 'General guide reviewed 11 December 2026'}</strong></p>
         <p>{ko ? '운행표는 서울시 현재 공개 자료와 대조했습니다. 정류소 번호·위치·진행 순서는 아래 날짜의 공식 데이터 스냅샷 기준이며 현장 답사로 확인한 정보는 아닙니다.' : 'The timetable was checked against the current Seoul City page. Stop numbers, coordinates and order use the dated official dataset below; they have not been verified by a site visit.'}</p>
         <ul>
           <li><a href={schedule.source} target="_blank" rel="noopener noreferrer">{ko ? '서울시 올빼미버스 운행표' : 'Seoul City Owl Bus timetable'}</a> — {schedule.asOf}</li>

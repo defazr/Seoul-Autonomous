@@ -47,7 +47,8 @@ export type OperationalField<T> = {
 export type TemporaryFreeFare = {
   kind: 'temporary_free';
   cardTagRequired: boolean;
-  condition: 'until_service_stabilizes';
+  condition: 'until_service_stabilizes' | 'until_further_notice';
+  tagScope?: 'boarding';
 };
 
 /** 시간대별 기본요금. 구간을 합치거나 생략하지 않는다. */
@@ -108,12 +109,14 @@ export type FixedRoute = {
   endPointKo: string;
   firstBus: string;
   lastBus: string;
+  serviceEnd?: string;
   headway: string;
   daysOfOperation: string;
   fare: OperationalField<FareValue>;
   operator: OperationalField<OperatorValue>;
   reservationRequired: OperationalField<ReservationValue>;
   appRequired: OperationalField<AppRequirementValue>;
+  originReview?: { checkedOn: string; snapshot: string; fields: string[]; originArs: string; sourceUrls: string[] };
   lastChecked: string;
   verifiedBy: string;
   verificationLevel:
@@ -143,6 +146,7 @@ export type RouteListItem = {
   endPointKo: string;
   firstBus: string;
   lastBus: string;
+  serviceEnd?: string;
   headway: string;
 };
 

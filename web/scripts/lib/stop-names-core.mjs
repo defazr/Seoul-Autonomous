@@ -56,10 +56,20 @@ export const REVIEW_POLICY = Object.freeze({
 });
 
 /** 승인된 기준 수치 (26-C1E.1 §5). --write 는 이 기준과 다르면 정본을 쓰지 않는다. */
+// A reviewed OA-12830 workbook row is independent of the historical API run.
+// It is excluded from API requests, API counts and API match decisions.
+export const WORKBOOK_STOP = Object.freeze({
+  stopId: '20235', nameKo: '금양빌딩', nameEn: 'Kumyang Building',
+  source: 'https://data.seoul.go.kr/dataList/OA-12830/F/1/datasetView.do',
+  file: '시내버스정류소다국어번역-26년 9월 기준.xlsx', entry: '4892',
+  sha256: 'e8080713d94527a86efec1241e3db131bf38c1a1d5f35388ce58b6f98bc5776b',
+  checkedOn: '2026-12-13',
+});
+
 export const BASELINE = Object.freeze({
-  requestedStopIds: 267,
-  stopRecords: 307,
-  uniqueCurrentKoNames: 177,
+  requestedStopIds: 268,
+  stopRecords: 308,
+  uniqueCurrentKoNames: 178,
   apiMatched: 262,
   apiUnmatched: 5,
   unmatchedStopIds: Object.freeze(['02247', '06510', '13243', '13257', '14628']),
@@ -201,7 +211,9 @@ export function buildArtifacts({ uniqueStopIds, koByStopId, responses }) {
   for (const stopId of uniqueStopIds) {
     const officialId = toOfficialId(stopId);
     const currentNameKo = koByStopId.get(stopId);
-    const response = responses.get(stopId);
+    const response = stopId === WORKBOOK_STOP.stopId
+      ? { ...WORKBOOK_STOP, ok: true }
+      : responses.get(stopId);
     const decided = decideStatus({ stopId, currentNameKo, response });
     if (decided.error) {
       errors.push(decided.error);
@@ -301,7 +313,8 @@ export function buildMeta({ records, reviews, collectedAt, apiMatched, apiUnmatc
     license: 'KOGL Type 1',
     licenseNote: '공공누리 제1유형: 출처표시 (상업적 이용 및 변경 가능)',
     extractionNote:
-      'Only the stop IDs used by this site (267 unique) were extracted from the dataset; official English names are stored verbatim without normalization.',
+      '267 stop IDs from the API, one from the reviewed workbook. The API dates and counts exclude that workbook entry.',
+    workbookStop: WORKBOOK_STOP,
     totalInDataset: 6652,
     requestedStopIds,
     apiMatched,
@@ -494,7 +507,11 @@ export function validateArtifacts({ routesData, records, reviews, meta, rawTexts
     acc[r.matchStatus] = (acc[r.matchStatus] ?? 0) + 1;
     return acc;
   }, {});
-  const matchedCount = (records ?? []).filter((r) => r.matchStatus !== 'unmatched').length;
+  const fileEntry = recordById.get(WORKBOOK_STOP.stopId);
+  fail(fileEntry?.matchStatus === 'exact' &&
+    fileEntry.nameKoOfficial === WORKBOOK_STOP.nameKo &&
+    fileEntry.nameEnOfficial === WORKBOOK_STOP.nameEn, '금양빌딩 20235 공식 엑셀 대조 실패');
+  const matchedCount = (records ?? []).filter((r) => r.matchStatus !== 'unmatched' && r.stopId !== WORKBOOK_STOP.stopId).length;
   const unmatchedIds = (records ?? []).filter((r) => r.matchStatus === 'unmatched').map((r) => r.stopId).sort();
   fail(matchedCount === BASELINE.apiMatched, `API matched ${matchedCount} ≠ ${BASELINE.apiMatched}`);
   fail((byStatus.unmatched ?? 0) === BASELINE.apiUnmatched, `unmatched ${byStatus.unmatched ?? 0} ≠ ${BASELINE.apiUnmatched}`);
@@ -533,6 +550,8 @@ export function validateArtifacts({ routesData, records, reviews, meta, rawTexts
   // ── 메타·세대 해시 ──
   if (isPlainObject(meta)) {
     fail(meta.dataset === 'OA-12830', 'meta.dataset 오류');
+    fail(Object.entries(WORKBOOK_STOP).every(([k, v]) => meta.workbookStop?.[k] === v), 'meta.workbookStop 엑셀 출처 오류');
+    fail(meta.requestedStopIds === meta.apiMatched + meta.apiUnmatched + 1, 'API와 엑셀 합계 불일치');
     fail(meta.requestedStopIds === BASELINE.requestedStopIds, 'meta.requestedStopIds 불일치');
     fail(meta.apiMatched === BASELINE.apiMatched, 'meta.apiMatched 불일치');
     fail(meta.apiUnmatched === BASELINE.apiUnmatched, 'meta.apiUnmatched 불일치');

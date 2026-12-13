@@ -1,7 +1,7 @@
 {
  "_meta": {
   "generatedBy": "web/scripts/import-night-bus-routes.py",
-  "generatedOn": "2026-10-15",
+  "generatedOn": "2026-12-13",
   "stopsSource": {
    "dataset": "서울시 버스 노선 정보 조회 (OA-1095) — 서울시버스노선별정류소정보",
    "url": "https://data.seoul.go.kr/dataList/OA-1095/S/1/datasetView.do",
@@ -16,10 +16,32 @@
    "revisedOn": "2026-03-20",
    "license": "공공누리 제4유형 (출처표시 + 상업적 이용금지 + 변경금지) — 페이지 저작물의 조건. 여기서는 운행표의 사실 수치(첫·막차·배차·대수·거리)만 인용하며 문장·이미지는 복제하지 않는다. 사실 수치의 저작권 비보호 여부는 법적 확인이 없으므로 '미확인'으로 두고, 1유형 대체 출처가 확보되면 교체한다 (R1 문서 §2·§6)"
   },
+  "originReview": {
+   "dataset": "OA-15066",
+   "url": "https://data.seoul.go.kr/dataList/OA-15066/F/1/datasetView.do",
+   "snapshot": "2026-11-02",
+   "published": "2026-11-24",
+   "crossCheck": "https://m.topis.seoul.go.kr/web/openSearchNew.do",
+   "checkedOn": "2026-12-13",
+   "fields": {
+    "N51": {
+     "originArs": "18219",
+     "lastBus": "03:35"
+    },
+    "N37": {
+     "originArs": "24503",
+     "firstBus": "23:50"
+    },
+    "N75": {
+     "originArs": "12469",
+     "firstBus": "23:00"
+    }
+   }
+  },
   "rules": [
    "이 파일은 원본 수치의 무가공 사본이다. 반환점·방향·물리 그룹·허브는 파생 층에서 계산한다",
    "arsId 는 5자리 문자열 (앞자리 0 보존). nodeId 는 서울시 정류소 고유 ID",
-   "official.* 은 서울시 운행표 사실 수치이며 날짜(asOf)와 함께만 표시한다",
+   "official.* 출처는 scheduleSource(asOf). originReview.fields의 시각만 별도 자료와 대조일(checkedOn)을 따른다",
    "공항 심야(N6xxx) 는 운행표 출처가 달라 official 블록이 없다 — 별도 공식 확인 전 운행시간 표시 금지"
   ]
  },
@@ -7475,7 +7497,7 @@
     "vehicles": 8,
     "distanceKm": 69.0,
     "headway": "25~30분",
-    "firstBus": "00:00",
+    "firstBus": "23:50",
     "lastBus": "03:10",
     "source": "https://news.seoul.go.kr/traffic/archives/27974",
     "asOf": "2026-03-20"
@@ -8795,7 +8817,7 @@
     "distanceKm": 77.4,
     "headway": "30분",
     "firstBus": "23:40",
-    "lastBus": "03:45",
+    "lastBus": "03:35",
     "source": "https://news.seoul.go.kr/traffic/archives/27974",
     "asOf": "2026-03-20"
    }
@@ -17140,7 +17162,7 @@
     "vehicles": 12,
     "distanceKm": 88.2,
     "headway": "25~30분",
-    "firstBus": "23:30",
+    "firstBus": "23:00",
     "lastBus": "03:50",
     "source": "https://news.seoul.go.kr/traffic/archives/27974",
     "asOf": "2026-03-20"

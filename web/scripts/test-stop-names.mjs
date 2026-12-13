@@ -11,10 +11,10 @@
  * 산출물은 /tmp 임시 디렉터리에만 만들고 종료 시 정리한다. 프로덕션 정본은 읽기만 한다.
  */
 
-import { readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync, existsSync, cpSync, readdirSync, chmodSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync, existsSync, cpSync, readdirSync, renameSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { BASELINE, selectExactRow, stableStringify, validateArtifacts } from './lib/stop-names-core.mjs';
@@ -69,6 +69,7 @@ function baseFixture() {
   );
   const fx = {};
   for (const r of records) {
+    if (r.stopId === '20235') continue; // independently reviewed workbook row
     fx[r.officialId] =
       r.matchStatus === 'unmatched'
         ? { kind: 'no_row' }
@@ -106,7 +107,7 @@ const PROD_BEFORE = snapshot(PROD_DIR);
   const r = runCollector(['--fixture', writeFixture(dir, FX), '--out-dir', out, '--write']);
   const p = snapshot(out);
   record(
-    '1. 정상 267건 — 현재 정본 재현',
+    '1. API 267건 + OA-12830 엑셀 1건 — 현재 정본 재현',
     r.status === 0 &&
       p['stop-names.json'] === PROD_BEFORE['stop-names.json'] &&
       p['stop-name-reviews.json'] === PROD_BEFORE['stop-name-reviews.json'],
@@ -207,8 +208,8 @@ for (const step of rollbackSteps) {
   const leftovers = readdirSync(out).filter((f) => f.startsWith('.staging-') || f.startsWith('.backup-'));
   record(
     `14. rollback ${step} — 이전 세대 복원 + 잔여물 0`,
-    r.status !== 0 && complete && JSON.stringify(before) === JSON.stringify(after) && leftovers.length === 0,
-    `exit=${r.status}, 잔여 ${leftovers.length}`,
+    r.status !== 0 && r.stderr.includes('주입된 실패: ' + step) && complete && JSON.stringify(before) === JSON.stringify(after) && leftovers.length === 0,
+    `exit=${r.status}, 주입단계 도달=${r.stderr.includes('주입된 실패: ' + step)}, 잔여 ${leftovers.length}`,
     'commitArtifacts',
   );
 }
@@ -219,24 +220,25 @@ for (const step of rollbackSteps) {
   const r = runCollector(['--fixture', writeFixture(dir, FX), '--out-dir', out, '--write'], { STOP_NAMES_INJECT_FAILURE: 'after_replace_2' });
   const after = snapshot(out);
   const anyLeft = Object.values(after).some((v) => v !== null);
-  record('15. 첫 생성 중 실패 — 부분 정본 잔존 0', r.status !== 0 && !anyLeft, `exit=${r.status}`, 'commitArtifacts');
+  record('15. 첫 생성 중 실패 — 부분 정본 잔존 0', r.status !== 0 && r.stderr.includes('주입된 실패: after_replace_2') && !anyLeft, `exit=${r.status}, 두 파일 교체 후 실패=${r.stderr.includes('주입된 실패: after_replace_2')}`, 'commitArtifacts');
 }
 for (const [label, failStep, targetFile] of [
   ['첫 파일', 'after_replace_1', 'stop-names.json'],
   ['둘째 파일', 'after_replace_2', 'stop-names.meta.json'],
 ]) {
-  // 복원 '쓰기' 실패: 교체된 파일 자체를 읽기 전용으로 만들어 복원 write 를 실패시킨다.
+  // Force a real write error on a disposable destination, even when running
+  // as root. A read-only file is still writable for privileged processes.
   const dir = newCase(`rb-restore-fail-${failStep}`);
   const out = seedProdCopy(dir);
   const before = snapshot(out);
   const target = join(out, targetFile);
   const res = commitArtifacts(out, { names: 'X', meta: 'Y', reviews: 'Z' }, (step) => {
     if (step === failStep) {
-      chmodSync(target, 0o400);
+      renameSync(target, target + '.test-replaced');
+      mkdirSync(target);
       throw new Error(`주입된 실패: ${failStep}`);
     }
   });
-  chmodSync(target, 0o600);
   const sawOriginal = new RegExp(failStep).test(res.error?.message ?? '');
   const aggregated = res.aggregate instanceof AggregateError && res.aggregate.errors.includes(res.error);
   // ★ 복구 실패 시 백업이 보존돼야 한다 (26-C1E.4 P1) — 정리 전에 먼저 단언한다.
@@ -248,7 +250,8 @@ for (const [label, failStep, targetFile] of [
   // 복원 실패한 파일 외 다른 파일은 복원 시도가 계속됐는가
   const applied = [...res.state.values()].filter((s) => s.replacementApplied);
   const allAttempted = applied.every((s) => s.restoreAttempted);
-  const onlyOneFailed = applied.filter((s) => !s.restoreSucceeded).length === 1;
+  const onlyOneFailed = applied.filter((s) => !s.restoreSucceeded).length === 1
+    && res.state.get(targetFile)?.restoreSucceeded === false && existsSync(target + '.test-replaced');
   record(
     `16. 복원 실패(${label}) — 백업 보존 + 이전 세대 내용 일치 + 오류에 경로 포함`,
     res.ok === false && sawOriginal && res.restoreFailed === true && aggregated &&
@@ -258,22 +261,25 @@ for (const [label, failStep, targetFile] of [
   );
 }
 {
-  // 정리(cleanup) 실패는 복원 성공을 뒤집지 않아야 한다.
+  // Windows에서는 chmod(directory)로 삭제 실패를 만들 수 없어 정리 I/O 직전에 실패를 주입한다.
   const dir = newCase('rb-cleanup-fail');
   const out = seedProdCopy(dir);
   const before = snapshot(out);
+  const reached = [];
   const res = commitArtifacts(out, { names: 'X', meta: 'Y', reviews: 'Z' }, (step) => {
-    if (step === 'after_replace_1') {
-      chmodSync(out, 0o500); // 디렉터리 쓰기 불가 → staging/backup 제거 실패
-      throw new Error('주입된 실패: cleanup');
-    }
+    reached.push(step);
+    if (step === 'after_replace_1') throw new Error('주입된 실패: cleanup');
+    if (step === 'before_cleanup_staging') throw new Error('주입된 staging 정리 실패');
   });
-  chmodSync(out, 0o700);
-  const restored = readFileSync(join(out, 'stop-names.json'), 'utf8') === before['stop-names.json'];
+  const restored = JSON.stringify(snapshot(out)) === JSON.stringify(before);
+  const applied = [...res.state.values()].filter((state) => state.replacementApplied);
   record(
     '16b. 정리 실패 — 복원은 성공, 원래 오류 보존',
-    res.ok === false && restored && res.restoreFailed === false && (res.recoveryErrors?.length ?? 0) > 0,
-    `복원=${restored}, restoreFailed=${res.restoreFailed}, 복구오류 ${res.recoveryErrors?.length ?? 0}건`,
+    res.ok === false && restored && res.restoreFailed === false &&
+      res.error?.message === '주입된 실패: cleanup' && reached.includes('before_cleanup_staging') &&
+      applied.length === 1 && applied[0].restoreSucceeded &&
+      res.recoveryErrors.some((error) => error.message.includes('주입된 staging 정리 실패')),
+    `복원=${restored}, restoreFailed=${res.restoreFailed}, 정리단계 도달=${reached.includes('before_cleanup_staging')}, 복구오류 ${res.recoveryErrors?.length ?? 0}건`,
     'commitArtifacts',
   );
 }
@@ -440,17 +446,18 @@ for (const [label, corrupt] of corruptions) {
   const fx = structuredClone(FX);
   fx['01-002'] = { kind: 'ok', nameKo: '창경궁.서울대병원', nameEn: "Changgyeonggung, Seoul Nat'l Univ. hospital" };
   const fxPath = writeFixture(dir, fx);
-  // 자식 프로세스로 실제 CLI 를 실행하되, 복원 실패를 만들기 위해 교체 후 파일을 읽기 전용으로 만든다.
+  // Node의 file: URL과 JavaScript 문자열 직렬화는 Windows 경로와 따옴표를 보존한다.
+  const collectorPath = join(SCRIPTS, 'collect-stop-names.mjs');
   const child = spawnSync(
     process.execPath,
     ['-e', `
-      import('${join(SCRIPTS, 'collect-stop-names.mjs').replace(/\\\\/g, '/')}').then(async (m) => {
-        const { chmodSync } = await import('node:fs');
-        process.argv = [process.argv[0], '${join(SCRIPTS, 'collect-stop-names.mjs').replace(/\\\\/g, '/')}'];
+      import(${JSON.stringify(pathToFileURL(collectorPath).href)}).then(async (m) => {
+        const { renameSync, mkdirSync } = await import('node:fs');
+        process.argv = [process.argv[0], ${JSON.stringify(collectorPath)}];
         try {
           const payload = { names: 'X', meta: 'Y', reviews: 'Z' };
-          const res = m.commitArtifacts('${out.replace(/\\\\/g, '/')}', payload, (step) => {
-            if (step === 'after_replace_1') { chmodSync('${target.replace(/\\\\/g, '/')}', 0o400); throw new Error('주입된 실패'); }
+          const res = m.commitArtifacts(${JSON.stringify(out)}, payload, (step) => {
+            if (step === 'after_replace_1') { const blocked = ${JSON.stringify(target)}; renameSync(blocked, blocked + '.test-replaced'); mkdirSync(blocked); throw new Error('주입된 실패'); }
           });
           if (!res.ok) { console.error(m.formatCollectorError(res.aggregate).join('\\n')); process.exitCode = 1; }
         } catch (e) { console.error(m.formatCollectorError(e).join('\\n')); process.exitCode = 1; }
@@ -458,7 +465,6 @@ for (const [label, corrupt] of corruptions) {
     `],
     { encoding: 'utf8' },
   );
-  chmodSync(target, 0o600);
   const outText = `${child.stdout ?? ''}${child.stderr ?? ''}`;
   const hasBackup = /보존된 백업 : \S+/.test(outText) && !/제거됨/.test(outText);
   const hasArtifactDir = /정본 경로/.test(outText);

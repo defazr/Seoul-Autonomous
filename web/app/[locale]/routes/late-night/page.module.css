@@ -1,0 +1,19 @@
+.options, .buses {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.options > *, .buses > a { min-width: 0; overflow-wrap: anywhere; }
+.options :is(dl, li) { min-width: 0; }
+.options dl li { flex-wrap: wrap; gap: 2px 12px; }
+.options dl li > span { font-size: 14px; font-variant-numeric: tabular-nums; }
+.buses > a > span:nth-child(2) > span:last-child { font-size: 14px; }
+
+/* A timetable and a ride-hailing service need different amounts of space. */
+@media (min-width: 900px) {
+  .options { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); }
+  .options > :only-child { grid-column: 1 / -1; }
+  .buses { grid-auto-rows: 1fr; }
+  .buses > a { align-items: center; padding: 22px; }
+  .buses > a > span:nth-child(2) > span:last-child { margin-top: 14px; }
+}

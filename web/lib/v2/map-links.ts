@@ -1,16 +1,32 @@
-/**
- * 외부 지도 텍스트 링크 (로고 사용 안 함 — 금지선 5). 좌표가 있으면 카카오맵은 좌표 마커 링크, 없으면 이름 검색.
- * 네이버지도: 정류소는 번호(ARS 5자리) 검색 — 네이버 "정류장번호 검색결과" 에서 서울 정류장이 첫 줄(2026-10-16 22011·01009·01020·13156 4건 확인).
- *   이름 검색은 지하철역·출구가 먼저 나와 정류장이 안 잡힌다(iPhone 실기기 피드백) · 번호+이름 조합은 결과 0 · 좌표 URL 형식은 공식 문서 미확인이라 미사용.
- */
-export const kakaoMapLink = (name: string, lat?: number, lon?: number) =>
-  lat !== undefined && lon !== undefined ? `https://map.kakao.com/link/map/${encodeURIComponent(name)},${lat},${lon}` : `https://map.kakao.com/?q=${encodeURIComponent(name)}`;
-/** 정류소는 번호, 아니면 이름. 허브처럼 "종로2가·종각" 으로 합친 이름은 앞부분만 (합친 이름은 지도 검색 결과가 없다). */
-const query = (name: string, ars?: string) => (ars && /^\d{5}$/.test(ars) ? ars : name.split('·')[0].trim());
-export const naverMapLink = (name: string, ars?: string) => `https://map.naver.com/p/search/${encodeURIComponent(query(name, ars))}`;
-/**
- * 터치 기기(폰·태블릿)용 카카오맵 — 앱으로 바로 넘어가는 경로. 카카오맵 앱의 유니버설 링크 목록(AASA)이 /link/* 를 제외해서(NOT /link/*)
- * 기존 /link/map 링크는 앱이 깔려 있어도 웹을 거쳤다(iPhone 피드백 10-16). /actions/searchView 는 목록에 있어 앱이 있으면 앱, 없으면 모바일 웹 검색
- * — 정류소 번호 검색은 웹에서도 해당 서울 정류장이 첫 줄(22011 · 01009 확인).
- */
-export const kakaoMapAppLink = (name: string, ars?: string) => `https://m.map.kakao.com/actions/searchView?q=${encodeURIComponent(query(name, ars))}`;
+// Kakao's documented web marker. A marker shows coordinates, not a bus route.
+// https://apis.map.kakao.com/web/guide/
+export const kakaoMapLink = (name: string, lat: number, lon: number) =>
+  Number.isFinite(lat) && Number.isFinite(lon) && lat >= 33 && lat <= 39 && lon >= 124 && lon <= 132
+    ? 'https://map.kakao.com/link/map/' + encodeURIComponent(name) + ',' + lat + ',' + lon : undefined;
+
+// Search links are suggestions. A five-digit ARS can match more than one city or stop.
+export const naverMapLink = (name: string, ars?: string) => {
+  if (ars && (ars === '22012' || needsPinReview(ars))) return undefined; // PC first match is Donggyo, not Gangnam
+  const term = ars === undefined ? name.split('·')[0].trim() : /^\d{5}$/.test(ars) ? ars : '';
+  return term ? 'https://map.naver.com/p/search/' + encodeURIComponent(term) : undefined;
+};
+
+// Only include names observed with the intended Seoul route. Never shorten A21 or infer provider IDs.
+const reviewedRoutes: Readonly<Record<string, string>> = {
+  'saebyeok-a160': '새벽A160', 'saebyeok-a741': '새벽A741', 'saebyeok-a148': '새벽A148',
+  'saebyeok-a504': '새벽A504', 'cheonggye-a01': '청계A01', 'dongjak-a01': '동작A01',
+  'dongdaemun-a01': '동대문A01', 'seodaemun-a01': '서대문A01',
+};
+export const routeSearch = (id: string, name: string) =>
+  name && reviewedRoutes[id] === name ? 'https://map.kakao.com/?q=' + encodeURIComponent(name) : undefined;
+
+// Public records remain navigable, but these services are not confirmed for boarding.
+// A missing listing does not establish closure.
+export const isHistoricalRoute = (id: string) =>
+  ['simya-a21', 'sangam-a21', 'cheongwadae-a01'].includes(id);
+export const needsServiceCheck = (id: string) =>
+  isHistoricalRoute(id) || id === 'dongjak-a01';
+
+// OA-1095 Sep vs Nov coordinate differences over 5 m. Review only, no guessed replacement.
+export const needsPinReview = (ars: string) =>
+  ['23198','14156','07208','07200','01130','10005','15378','01015','92702'].includes(ars);

@@ -1,3 +1,4 @@
+import { isHistoricalRoute } from '../../../../lib/v2/map-links';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { NextIntlClientProvider } from 'next-intl';
@@ -15,6 +16,7 @@ import { breadcrumbJsonLd } from '../../../../lib/seo/jsonld';
 import { buildPageMetadata } from '../../../../lib/seo/metadata';
 import { clientMessages } from '../../../../lib/v2/client-messages';
 import { onColor } from '../../../../lib/v2/route-color';
+import { naverMapLink } from '../../../../lib/v2/map-links';
 import { getOfficialStopNameEn, stopNamesSourceMeta } from '../../../../lib/stops';
 import { NIGHT_META } from '../../../../lib/night-bus/data';
 import { STOP_PLACES, getPlaceBySlug, platformAnchor } from '../../../../lib/stop-pages';
@@ -30,9 +32,10 @@ export function generateStaticParams() {
 }
 export const dynamicParams = false;
 
+const available = (p: Platform) => p.auto.filter(x => !isHistoricalRoute(x.routeId));
 const uniq = (xs: string[]) => [...new Set(xs)];
 /** 플랫폼의 자율주행 방면 묶음 (순환 노선 제외 · 등장 순서 유지). */
-const autoTowards = (p: Platform, ko: boolean) => uniq(p.auto.map((a) => (ko ? a.towardKo : a.towardEn)).filter((x): x is string => !!x));
+const autoTowards = (p: Platform, ko: boolean) => uniq(available(p).map((a) => (ko ? a.towardKo : a.towardEn)).filter((x): x is string => !!x));
 const owlTowards = (p: Platform) => uniq(p.owl.map((o) => o.towardKo));
 const routeName = (a: Platform['auto'][number], ko: boolean) => (ko ? a.route.displayNameKo : a.route.displayName);
 const placeName = (v: PlaceView, ko: boolean) => (ko ? v.place.nameKo : stopNameEn(v.place.platforms[0], v.place.nameKo));
@@ -52,9 +55,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     locale,
     path: `/stops/${place.slug}`,
     title: t('stopPlaceTitle', { name: placeName(v, ko), a: a.ars, b: b.ars }),
-    description: t('stopPlaceDescription', {
+    description: v.platforms.some(p => !available(p).length)
+      ? (ko ? placeName(v, ko) + '의 정류장 번호와 방면, 올빼미버스 경로를 확인하세요.' : 'Find stop numbers, directions and Owl Bus routes at ' + placeName(v, ko) + '.')
+      : t('stopPlaceDescription', {
       name: placeName(v, ko), a: a.ars, b: b.ars,
-      routes: uniq(v.platforms.flatMap((p) => p.auto.map(shortRoute))).join(sep),
+      routes: uniq(v.platforms.flatMap((p) => available(p).map(shortRoute))).join(sep),
       owl: uniq(v.platforms.flatMap((p) => p.owl.map((o) => o.no))).sort().join(sep),
     }),
   });
@@ -94,12 +99,18 @@ export default async function StopPlacePage({ params }: { params: Promise<{ loca
         <div className={styles.jumps}>
           {v.platforms.map((p) => <a key={p.ars} href={`#${platformAnchor(p.ars)}`} className={styles.jump} aria-label={t('jump', { ars: p.ars })}>{p.ars} ↓</a>)}
         </div>
-        <p className={styles.summary}>{t('summaryPair', { a: a.ars, b: b.ars, aToward: autoTowards(a, ko).join(sep), bToward: autoTowards(b, ko).join(sep) })}</p>
+        <p className={styles.summary}>{!autoTowards(a, ko).length || !autoTowards(b, ko).length ? (ko ? '정류장 표지판의 다섯 자리 번호와 버스 방면을 확인하세요.' : 'Match the five-digit stop ID and direction on the sign.') : t('summaryPair', { a: a.ars, b: b.ars, aToward: autoTowards(a, ko).join(sep), bToward: autoTowards(b, ko).join(sep) })}</p>
         <p className={styles.summary}>{t('summaryDistance', { m: roundM(v.distanceM) })}</p>
       </PageHero>
 
       <div className="v2-wrap v2-body">
         <HashReanchor prefix="ars-" />
+        <p className={styles.mapNote}>
+          {ko ? '카카오맵에서 위치를 보고 정류장 표지판의 번호와 방면을 확인하세요.' : 'Use the Kakao Map pin to find your stop. Check the number and direction on the stop sign.'}
+          {v.platforms.some(p => naverMapLink(p.nameKo, p.ars)) && (
+            <span className="v2-pointer-only">{ko ? ' 네이버지도에는 같은 번호가 여러 곳에 나올 수 있으니 서울 지역과 정류장 이름을 대조하세요.' : ' Naver Map may show several stops with the same number. Check that the name matches and the stop is in Seoul.'}</span>
+          )}
+        </p>
         <div className={styles.platforms}>
           {v.platforms.map((p) => (
             <article key={p.ars} id={platformAnchor(p.ars)} className={styles.platform} aria-labelledby={`${platformAnchor(p.ars)}-title`}>
@@ -115,6 +126,7 @@ export default async function StopPlacePage({ params }: { params: Promise<{ loca
                     <li key={x.routeId} className={styles.autoRow}>
                       <Link href={`/routes/${x.routeId}`} className={styles.routeChip}>{routeName(x, ko)}</Link>
                       <span className={styles.autoMain}>
+                        {isHistoricalRoute(x.routeId) && <strong>{ko ? '이전 경유 기록 · 현재 운행 미확인' : 'Past service · Current trips unconfirmed'}</strong>}
                         <b>{x.towardKo ? t('autoToward', { toward: (ko ? x.towardKo : x.towardEn) ?? '' }) : t('autoLoop')}</b>
                         <span className={styles.autoMeta}>{t('autoPosition', { seq: x.seq, total: x.total })}</span>
                         <span className={styles.autoMeta}>
@@ -129,12 +141,12 @@ export default async function StopPlacePage({ params }: { params: Promise<{ loca
               </section>
 
               {/* RT-2 pilot gate — KO 01009 한정 (확대 아님 · 장소 페이지의 01009 절로 옮겼을 뿐). 정적 안내가 항상 남는 base layer 다. */}
-              {ko && p.ars === '01009' && (
+              {ko && p.ars === '01009' && available(p).length > 0 && (
                 <div className={styles.block}>
                   <NextIntlClientProvider locale={locale} messages={arrivalMessages}>
-                    <ArrivalCard stopId={p.ars} ssotOrder={p.auto.map((x) => x.routeId)} routeNames={Object.fromEntries(p.auto.map((x) => [x.routeId, routeName(x, ko)]))} headingLevel={3} />
+                    <ArrivalCard stopId={p.ars} ssotOrder={available(p).map((x) => x.routeId)} routeNames={Object.fromEntries(available(p).map((x) => [x.routeId, routeName(x, ko)]))} headingLevel={3} />
                   </NextIntlClientProvider>
-                  <StopServiceHours entries={p.auto.map((x) => ({ routeId: x.routeId, routeName: routeName(x, ko), routeFirstBus: x.route.firstBus, routeLastBus: x.route.lastBus, routeDaysOfOperation: x.route.daysOfOperation }))} headingLevel={3} />
+                  <StopServiceHours entries={available(p).map((x) => ({ routeId: x.routeId, routeName: routeName(x, ko), routeFirstBus: x.route.firstBus, routeLastBus: x.route.serviceEnd ?? x.route.lastBus, routeDaysOfOperation: x.route.daysOfOperation }))} headingLevel={3} />
                 </div>
               )}
 
@@ -165,16 +177,17 @@ export default async function StopPlacePage({ params }: { params: Promise<{ loca
               {v.platforms.map((p) => (
                 <li key={p.ars}>
                   <b className={styles.ars}>{p.ars}</b>
-                  <span>{t('whichAuto')} {t('autoToward', { toward: autoTowards(p, ko).join(sep) })}</span>
+                  {!!autoTowards(p, ko).length && <span>{t('whichAuto')} {t('autoToward', { toward: autoTowards(p, ko).join(sep) })}</span>}
                   {owlTowards(p).length > 0 && (
                     <span>{t('whichOwl')} {t.rich('owlToward', { toward: owlTowards(p).join(sep), ko: (c) => <span lang="ko">{c}</span> })}</span>
                   )}
-                  <span className={styles.sideNext}>{t('whichNext', { names: uniq(p.auto.map((x) => x.next).filter((n): n is NonNullable<typeof n> => !!n).map((n) => nameOf(n.stopId, n.nameKo))).join(stopSep) })}</span>
+                  {!!available(p).length && <span className={styles.sideNext}>{t('whichNext', { names: uniq(available(p).map((x) => x.next).filter((n): n is NonNullable<typeof n> => !!n).map((n) => nameOf(n.stopId, n.nameKo))).join(stopSep) })}</span>}
                 </li>
               ))}
             </ul>
             <p className={styles.note}>{t('whichNote')}</p>
             {v.asymmetries.map((s) => {
+              if (s.kind === 'auto' && isHistoricalRoute(s.label)) return null;
               const label = s.kind === 'auto' ? routeLabelById(s.label) : s.label;
               const key = `${s.kind}-${s.label}-${s.onlyAt}`;
               if (!s.opposite) return <p key={key}>{t(s.kind === 'auto' ? 'asymAutoNone' : 'asymOwlNone', { route: label, onlyAt: s.onlyAt })}</p>;
@@ -205,7 +218,7 @@ export default async function StopPlacePage({ params }: { params: Promise<{ loca
         <section className={styles.section} aria-labelledby="links-title">
           <h2 id="links-title" className={styles.h2}>{t('linksTitle')}</h2>
           <p className={styles.links}>
-            {autoRoutes.map((x) => <Link key={x.routeId} href={`/routes/${x.routeId}`} className={styles.crossLink}>{routeName(x, ko)} →</Link>)}
+            {autoRoutes.map((x) => <Link key={x.routeId} href={`/routes/${x.routeId}`} className={styles.crossLink}>{routeName(x, ko)}{isHistoricalRoute(x.routeId) ? (ko ? ' 이전 기록' : ' past service') : ''} →</Link>)}
             {owlLinks.map((o) => <Link key={o.no} href={o.path!} className={styles.crossLink}>{o.no} →</Link>)}
             <Link href="/night-bus-map" className={styles.crossLink}>{t('mapLink')} →</Link>
           </p>

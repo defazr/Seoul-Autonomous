@@ -5,7 +5,7 @@
 import type { FixedRoute, OnDemandService, RouteListItem, RobotaxiListItem } from './types/route';
 
 export function toRouteItem(route: FixedRoute): RouteListItem {
-  return { id: route.id, displayName: route.displayName, displayNameKo: route.displayNameKo, startPoint: route.startPoint, startPointKo: route.startPointKo, endPoint: route.endPoint, endPointKo: route.endPointKo, firstBus: route.firstBus, lastBus: route.lastBus, headway: route.headway };
+  return { id: route.id, displayName: route.displayName, displayNameKo: route.displayNameKo, startPoint: route.startPoint, startPointKo: route.startPointKo, endPoint: route.endPoint, endPointKo: route.endPointKo, firstBus: route.firstBus, lastBus: route.lastBus, serviceEnd: route.serviceEnd, headway: route.headway };
 }
 
 /** hoursText 는 호출부가 locale 문구로 조립한다 (미확인이면 null). 카드 대표 출처는 최신 관련 공식 발표(운영시간) 우선, 없으면 요금 근거. */

@@ -1695,16 +1695,28 @@
       "startPointKo": "청계광장",
       "endPoint": "Cheonggye 5-ga / Gwangjang Market",
       "endPointKo": "청계5가.광장시장",
-      "firstBus": "10:00",
-      "lastBus": "16:00",
+      "firstBus": "19:00",
+      "lastBus": "23:00",
+      "serviceEnd": "23:50",
       "headway": "30 min",
-      "daysOfOperation": "Unknown",
+      "daysOfOperation": "weekday",
       "fare": {
-        "value": null,
-        "verificationGrade": "media_reference",
-        "currentState": "reverification_required",
-        "reason": "transition_due",
-        "sources": []
+        "value": {
+          "kind": "temporary_free",
+          "cardTagRequired": true,
+          "tagScope": "boarding",
+          "condition": "until_further_notice"
+        },
+        "verificationGrade": "official_confirmed",
+        "currentState": "confirmed",
+        "reason": null,
+        "sources": [{
+          "title": "청계천 밤길 달리는 자율주행버스! '청계 A01' 출발",
+          "publisher": "서울특별시",
+          "url": "https://mediahub.seoul.go.kr/archives/2019790",
+          "publishedAt": "2026-10-20",
+          "effectiveAt": "2026-10-22"
+        }]
       },
       "operator": {
         "value": null,
@@ -1727,15 +1739,15 @@
         "reason": "no_current_source",
         "sources": []
       },
-      "lastChecked": "2026-05-01",
-      "verifiedBy": "manual",
-      "verificationLevel": "kakao_seoul_verified",
-      "kakaoMapVerified": true,
+      "lastChecked": "2026-12-11",
+      "verifiedBy": "seoul_city_notice",
+      "verificationLevel": "official_confirmed",
+      "kakaoMapVerified": false,
       "sourceUrls": [
-        "https://map.kakao.com"
+        "https://mediahub.seoul.go.kr/archives/2019790"
       ],
-      "sourceNote": "Kakao Map (Seoul Metropolitan Government) verified at 23:24 KST",
-      "disclaimer": "Information based on Kakao Map. Please confirm before riding.",
+      "sourceNote": "Seoul city notice, revised 2026-10-22. Weekdays except public holidays. Last Cheonggye Plaza departure 23:00; service ends 23:50.",
+      "disclaimer": "Based on the Seoul Metropolitan Government night-service notice. Check for later notices before riding.",
       "stops": [
         {
           "seq": 1,
@@ -1832,7 +1844,7 @@
       "endPoint": "Chung-Ang University Back Gate",
       "endPointKo": "중앙대후문",
       "firstBus": "07:30",
-      "lastBus": "13:50",
+      "lastBus": "13:55",
       "headway": "25 min",
       "daysOfOperation": "weekday",
       "fare": {
@@ -1938,19 +1950,40 @@
         },
         {
           "seq": 10,
+          "nameKo": "금양빌딩",
+          "nameEn": null,
+          "stopId": "20235",
+          "isTurnaround": false
+        },
+        {
+          "seq": 11,
           "nameKo": "숭실대입구역",
           "nameEn": null,
           "stopId": "20164",
           "isTurnaround": false
         },
         {
-          "seq": 11,
+          "seq": 12,
           "nameKo": "숭실대중문앞",
           "nameEn": null,
           "stopId": "20169",
           "isTurnaround": false
         }
-      ]
+      ],
+      "originReview": {
+        "checkedOn": "2026-12-13",
+        "snapshot": "2026-11-02",
+        "fields": [
+          "lastBus",
+          "stops.20235"
+        ],
+        "originArs": "20170",
+        "sourceUrls": [
+          "https://data.seoul.go.kr/dataList/OA-15066/F/1/datasetView.do",
+          "https://data.seoul.go.kr/dataList/OA-1095/F/1/datasetView.do",
+          "https://m.topis.seoul.go.kr/web/openSearchNew.do"
+        ]
+      }
     },
     {
       "id": "dongdaemun-a01",

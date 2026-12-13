@@ -37,6 +37,21 @@ OFFICIAL_SCHEDULE = {
     "N73": ("구산동~장지동", 8, 76.0, "35분", "23:30~03:35"),
     "N75": ("진관동~신림동", 12, 88.2, "25~30분", "23:30~03:50"),
 }
+# The March table remains the source for all other fields. A review date is
+# not the effective date. Recheck departure fields separately from intervals.
+ORIGIN_REVIEW = {
+    "dataset": "OA-15066",
+    "url": "https://data.seoul.go.kr/dataList/OA-15066/F/1/datasetView.do",
+    "snapshot": "2026-11-02",
+    "published": "2026-11-24",
+    "crossCheck": "https://m.topis.seoul.go.kr/web/openSearchNew.do",
+    "checkedOn": "2026-12-13",
+    "fields": {
+        "N51": {"originArs": "18219", "lastBus": "03:35"},
+        "N37": {"originArs": "24503", "firstBus": "23:50"},
+        "N75": {"originArs": "12469", "firstBus": "23:00"},
+    },
+}
 # 기존 노선도(app/[locale]/night-bus-map/night-bus-data.ts ROUTE_COLORS) 승계
 ROUTE_COLORS = {
     "N13": "#C9C23B", "N15": "#3FB8AE", "N16": "#E64134", "N26": "#7A3C8B", "N30": "#6E4A2C",
@@ -149,6 +164,13 @@ def main():
                 "source": OFFICIAL_SOURCE["url"],
                 "asOf": OFFICIAL_SOURCE["revisedOn"],
             }
+            review = ORIGIN_REVIEW["fields"].get(name)
+            if review:
+                if review["originArs"] != stops[0]["arsId"]:
+                    raise SystemExit(f"BLOCK: {name} 기점 변경. 첫차·막차 재확인 필요")
+                for key in ("firstBus", "lastBus"):
+                    if key in review:
+                        entry["official"][key] = review[key]
         routes.append(entry)
     routes.sort(key=lambda r: (r["category"] != "owl", len(r["no"]), r["no"]))
     doc = {
@@ -163,10 +185,11 @@ def main():
                 "crs": "WGS84 (lon, lat)",
             },
             "scheduleSource": OFFICIAL_SOURCE,
+            "originReview": ORIGIN_REVIEW,
             "rules": [
                 "이 파일은 원본 수치의 무가공 사본이다. 반환점·방향·물리 그룹·허브는 파생 층에서 계산한다",
                 "arsId 는 5자리 문자열 (앞자리 0 보존). nodeId 는 서울시 정류소 고유 ID",
-                "official.* 은 서울시 운행표 사실 수치이며 날짜(asOf)와 함께만 표시한다",
+                "official.* 출처는 scheduleSource(asOf). originReview.fields의 시각만 별도 자료와 대조일(checkedOn)을 따른다",
                 "공항 심야(N6xxx) 는 운행표 출처가 달라 official 블록이 없다 — 별도 공식 확인 전 운행시간 표시 금지",
             ],
         },

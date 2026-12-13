@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useMemo, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
+import { useState, useMemo, useRef, useCallback, useEffect, useLayoutEffect, useId, useSyncExternalStore } from 'react';
 import {
   ROUTE_COLORS, ROUTE_LABEL, NODES, ROUTE_POLY, ROUTE_MEMBER,
   ROUTE_ORDER, RIVER,
 } from './night-bus-data';
 import styles from './night-bus-map.module.css';
-import { kakaoMapAppLink, kakaoMapLink, naverMapLink } from '../../../lib/v2/map-links';
+import { HomeIcon } from '../../../components/v2/home/HomeIcon';
+import { kakaoMapLink, naverMapLink, needsPinReview } from '../../../lib/v2/map-links';
 import { onColor, routeDisplayColor } from '../../../lib/v2/route-color';
 
 /* ── 역 카드용 정류소 참조 — 서버(page.tsx)가 anchors.json + 노선 데이터로 조립해 넘긴다. 작도 데이터(night-bus-data.ts)는 무수정.
@@ -69,7 +70,7 @@ function useIsMobile() {
 
 type VB = { x: number; y: number; w: number; h: number };
 
-function clampVB(vb: VB, base: VB = DEFAULT_VB): VB {
+function clampVB(vb: VB, base: VB): VB {
   const w = Math.max(base.w / MAX_ZOOM, Math.min(base.w, vb.w));
   const h = w * (base.h / base.w);
   const x = Math.max(base.x, Math.min(base.x + base.w - w, vb.x));
@@ -84,7 +85,8 @@ function animateVB(from: VB, to: VB, set: (vb: VB) => void, duration = 200) {
   function step(now: number) {
     const t = Math.min(1, (now - start) / duration);
     const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-    set(clampVB({ x: lerp(from.x, to.x, ease), y: lerp(from.y, to.y, ease), w: lerp(from.w, to.w, ease), h: lerp(from.h, to.h, ease) }));
+    // Both endpoints are valid for this layout. Interpolating inside their bounds preserves its aspect ratio.
+    set(t === 1 ? to : { x: lerp(from.x, to.x, ease), y: lerp(from.y, to.y, ease), w: lerp(from.w, to.w, ease), h: lerp(from.h, to.h, ease) });
     if (t < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
@@ -278,29 +280,23 @@ function useDoubleTap(
 }
 
 /* ── SearchBox ── */
-function SearchBox({ onPick, placeholder, selected }: { onPick: (n: string) => void; placeholder: string; selected: string | null }) {
-  const [q, setQ] = useState('');
+type StationField = { station: string | null; draft: string };
+
+function SearchBox({ onPick, onEdit, placeholder, field }: {
+  onPick: (name: string) => void; onEdit: (draft: string) => void; placeholder: string; field: StationField;
+}) {
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [active, setActive] = useState(-1); // 키보드로 고른 추천 (접근성 감사 B1 — 홈 AskCard 와 같은 콤보박스 패턴)
-  const listId = `obsr-${placeholder.replace(/[^가-힣a-zA-Z]/g, '').slice(0, 6)}`;
+  const [active, setActive] = useState(-1);
+  const listId = useId();
 
-  // 바깥에서 선택이 바뀌면 입력값을 따라간다 — 렌더 중 파생 상태 갱신(React 권장 패턴 · effect 안 setState 금지)
-  const [prevSelected, setPrevSelected] = useState(selected);
-  if (prevSelected !== selected) {
-    setPrevSelected(selected);
-    if (selected && !editing) setQ(shortName(selected));
-    else if (!selected) setQ('');
-  }
-
-  const displayVal = editing ? q : (selected ? shortName(selected) : q);
-  const query = q.trim();
+  const displayVal = field.station ? shortName(field.station) : field.draft;
+  const query = displayVal.trim();
   let res = (open && query) ? Object.keys(NODES).filter(n => stationMatch(n, query)) : [];
   res.sort((a, b) => (stationMatch(a.slice(0, query.length), query) ? 0 : 1) - (stationMatch(b.slice(0, query.length), query) ? 0 : 1) || a.localeCompare(b, 'ko'));
   res = res.slice(0, 8);
 
   const listOpen = open && !!query && res.length > 0;
-  const pick = (n: string) => { onPick(n); setQ(shortName(n)); setOpen(false); setActive(-1); };
+  const pick = (n: string) => { onPick(n); setOpen(false); setActive(-1); };
   return (
     <div className={styles.obSearch}>
       <input
@@ -313,20 +309,25 @@ function SearchBox({ onPick, placeholder, selected }: { onPick: (n: string) => v
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={listOpen && active >= 0 ? `${listId}-${active}` : undefined}
-        onChange={(e) => { setQ(e.target.value); setEditing(true); setOpen(true); setActive(-1); }}
-        onFocus={(e) => { setEditing(true); setOpen(true); e.target.select(); }}
-        onBlur={() => { setTimeout(() => { setOpen(false); setEditing(false); setActive(-1); }, 150); }}
+        onChange={(e) => { onEdit(e.target.value); setOpen(true); setActive(-1); }}
+        onFocus={(e) => { setOpen(true); e.target.select(); }}
+        onBlur={() => { setOpen(false); setActive(-1); }}
         onKeyDown={(e) => {
+          if (e.key === 'Escape' && open) {
+            e.stopPropagation();
+            setOpen(false);
+            setActive(-1);
+            return;
+          }
           if (!listOpen) return;
           if (e.key === 'ArrowDown') { e.preventDefault(); setActive(a => (a + 1) % res.length); }
           else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(a => (a <= 0 ? res.length - 1 : a - 1)); }
           else if (e.key === 'Enter') { e.preventDefault(); pick(res[active >= 0 ? active : 0]); }
-          else if (e.key === 'Escape') { setOpen(false); setActive(-1); }
         }}
       />
       {listOpen && (
         <ul className={styles.obSr} id={listId} role="listbox" aria-label={placeholder}>
-          {res.map((n, i) => <li key={n} id={`${listId}-${i}`} role="option" aria-selected={i === active} className={i === active ? styles.obSrActive : undefined} onMouseDown={() => pick(n)}>{n}</li>)}
+          {res.map((n, i) => <li key={n} id={`${listId}-${i}`} role="option" aria-selected={i === active} className={i === active ? styles.obSrActive : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(n)}>{n}</li>)}
         </ul>
       )}
       {open && query && res.length === 0 && (
@@ -337,23 +338,24 @@ function SearchBox({ onPick, placeholder, selected }: { onPick: (n: string) => v
 }
 
 /* ── Header ── */
-function Header({ isAll, clearSel, exportPNG, onPickFrom, onPickTo, jFrom, jTo, onFullscreen }: {
+function Header({ isAll, clearSel, exportPNG, onPickFrom, onPickTo, onEditFrom, onEditTo, fromField, toField, onFullscreen }: {
   isAll: boolean; clearSel: () => void; exportPNG: () => void;
-  onPickFrom: (n: string) => void; onPickTo: (n: string) => void; jFrom: string | null; jTo: string | null;
-  onFullscreen: () => void;
+  onPickFrom: (n: string) => void; onPickTo: (n: string) => void;
+  onEditFrom: (draft: string) => void; onEditTo: (draft: string) => void;
+  fromField: StationField; toField: StationField; onFullscreen: () => void;
 }) {
   return (
     <div className={styles.obHead}>
       <div className={styles.obAct}>
         <div className={styles.obSearchRow}>
-          <SearchBox onPick={onPickFrom} placeholder="출발역 (초성 가능)" selected={jFrom} />
-          <span className={styles.obArrow}>→</span>
-          <SearchBox onPick={onPickTo} placeholder="도착역 (초성 가능)" selected={jTo} />
+          <SearchBox onPick={onPickFrom} onEdit={onEditFrom} placeholder="출발역" field={fromField} />
+          <span className={styles.obArrow}><HomeIcon name="arrow" size={17}/></span>
+          <SearchBox onPick={onPickTo} onEdit={onEditTo} placeholder="도착역" field={toField} />
         </div>
         <div className={styles.obBtnRow}>
-          {!isAll && <button className={styles.obBtn} onClick={clearSel}>전체 보기</button>}
-          <button className={styles.obBtn} onClick={onFullscreen} aria-label="지도 크게 보기">크게 보기</button>
-          <button className={`${styles.obBtn} ${styles.primary}`} onClick={exportPNG}>PNG 저장</button>
+          {!isAll && <button className={styles.obBtn} onClick={clearSel}><HomeIcon name="reset" size={16}/>선택 해제</button>}
+          <button className={styles.obBtn} onClick={onFullscreen} aria-label="지도 크게 보기"><HomeIcon name="full" size={16}/>크게 보기</button>
+          <button className={`${styles.obBtn} ${styles.primary}`} onClick={exportPNG}><HomeIcon name="download" size={16}/>PNG 저장</button>
         </div>
       </div>
     </div>
@@ -366,15 +368,9 @@ function Legend({ sel, toggle }: { sel: Set<string>; toggle: (id: string) => voi
   return (
     <div className={styles.obLegend}>
       <div className={styles.obLegHead}>
-        <svg viewBox="0 0 40 40" width={32} height={32} aria-hidden="true">
-          <rect x={8} y={9} width={24} height={19} rx={5} fill="var(--accent)" />
-          <rect x={11} y={13} width={8} height={7} rx={1.5} fill="var(--accent-ink)" />
-          <rect x={21} y={13} width={8} height={7} rx={1.5} fill="var(--accent-ink)" />
-          <circle cx={14} cy={30} r={3} fill="#9AA3B2" />
-          <circle cx={26} cy={30} r={3} fill="#9AA3B2" />
-        </svg>
-        <span>올빼미버스</span>
-        <span className={styles.obLegSite}>SeoulAutonomous.com</span>
+        <HomeIcon name="fleet" size={24}/>
+        <span>노선 선택</span>
+        <small>여러 노선을 누르면 함께 지나는 역을 표시합니다.</small>
       </div>
       <div className={styles.obChips}>
         {others.map(id => {
@@ -403,7 +399,7 @@ function Legend({ sel, toggle }: { sel: Set<string>; toggle: (id: string) => voi
               >심야A21</button>
             );
           })()}
-          <span className={styles.obA21note}>자율주행 심야 (별도)</span>
+          <span className={styles.obA21note}>이전 노선 · 운행 미확인</span>
         </div>
       )}
     </div>
@@ -411,9 +407,10 @@ function Legend({ sel, toggle }: { sel: Set<string>; toggle: (id: string) => voi
 }
 
 /* ── StationCard ── */
-function StationCard({ station, sel, toggle, setStation, setFrom, setTo, jFrom, jTo, stops = [], towards = {}, routePaths = {} }: {
+function StationCard({ station, sel, toggle, closeCard, closeRef, setFrom, setTo, jFrom, jTo, stops = [], towards = {}, routePaths = {} }: {
   station: string; sel: Set<string>; toggle: (id: string) => void;
-  setStation: (n: string | null) => void; setFrom: (n: string) => void; setTo: (n: string) => void;
+  closeCard: () => void; closeRef: React.RefObject<HTMLButtonElement | null>;
+  setFrom: (n: string) => void; setTo: (n: string) => void;
   jFrom: string | null; jTo: string | null;
   stops?: StopRef[]; towards?: Record<string, { out: string; in: string }>; routePaths?: Record<string, string>;
 }) {
@@ -421,12 +418,10 @@ function StationCard({ station, sel, toggle, setStation, setFrom, setTo, jFrom, 
   const [warnOpen, setWarnOpen] = useState(false);
   const [stopsOpen, setStopsOpen] = useState(true);
   const pages = routes.filter(id => routePaths[id]);
-  // Esc 로 역 카드 닫기 (접근성 감사 F3)
-  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') setStation(null); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [setStation]);
   return (
     <div className={styles.obCard}>
-      <button className={styles.obCardX} onClick={() => setStation(null)} aria-label="역 카드 닫기">×</button>
-      <div className={styles.obCardSt}>{shortName(station)}</div>
+      <button ref={closeRef} className={styles.obCardX} onClick={closeCard} aria-label="역 카드 닫기">×</button>
+      <div className={styles.obCardSt}><HomeIcon name="platform" size={23}/>{shortName(station)}</div>
       <div className={styles.obCardJbtns}>
         <button className={`${styles.obBtn} ${styles.sm}${jFrom === station ? ` ${styles.on}` : ''}`} aria-pressed={jFrom === station} onClick={() => setFrom(station)}>여기서 출발</button>
         <button className={`${styles.obBtn} ${styles.sm}${jTo === station ? ` ${styles.on}` : ''}`} aria-pressed={jTo === station} onClick={() => setTo(station)}>여기로 도착</button>
@@ -437,7 +432,7 @@ function StationCard({ station, sel, toggle, setStation, setFrom, setTo, jFrom, 
           <button key={id} className={`${styles.obChip} ${styles.sm}${sel.has(id) ? ` ${styles.on}` : ''}`}
             style={{ background: chipBg(id), color: chipTextColor(chipBg(id)) }}
             aria-pressed={sel.has(id)}
-            onClick={() => toggle(id)}>{ROUTE_LABEL[id]}</button>
+            onClick={() => toggle(id)}>{ROUTE_LABEL[id]}{id === 'A21' ? ' · 이전 기록' : ''}</button>
         )) : <span className={styles.obCardNone}>현재 표시된 노선 없음</span>}
       </div>
       {stops.length > 0 && (
@@ -447,6 +442,7 @@ function StationCard({ station, sel, toggle, setStation, setFrom, setTo, jFrom, 
             <span className={styles.obChevron}>{stopsOpen ? '▲' : '▼'}</span>
           </button>
           {stopsOpen && (
+            <><p>카카오맵은 위치 핀입니다. 네이버지도 앱은 번호를 직접 검색하고 서울 지역·정류장 이름·방면을 대조하세요.</p>
             <ul className={styles.obCardStops} aria-label={`${shortName(station)} 정류소 번호와 방면`}>
               {stops.map(([no, dir, arsId, name, lat, lon]) => (
                 <li key={`${no}-${dir}-${arsId}`}>
@@ -455,15 +451,15 @@ function StationCard({ station, sel, toggle, setStation, setFrom, setTo, jFrom, 
                     <span className={styles.obCardStopDir}>{towards[no]?.[dir] ?? ''} 방면</span>
                     <span className={styles.obCardStopName}><b>{arsId}</b> {name}</span>
                     <span className={styles.obCardStopLinks}>
-                      <a className="v2-touch-only" href={kakaoMapAppLink(name, arsId)}>카카오맵</a>
-                      <a className="v2-touch-only" href={naverMapLink(name, arsId)}>네이버지도</a>
+                      {needsPinReview(arsId) ? <span data-pin-review role="note">위치 확인 중입니다. 표지판의 {arsId}번과 위 방면을 확인하세요.</span> : <><a className="v2-touch-only" href={kakaoMapLink(name, lat, lon)}>카카오맵</a>
+                      
                       <a className="v2-pointer-only" href={kakaoMapLink(name, lat, lon)} target="_blank" rel="noopener noreferrer">카카오맵</a>
-                      <a className="v2-pointer-only" href={naverMapLink(name, arsId)} target="_blank" rel="noopener noreferrer">네이버지도</a>
+                      </>}{naverMapLink(name, arsId) && <a className="v2-pointer-only" href={naverMapLink(name, arsId)} target="_blank" rel="noopener noreferrer">네이버 검색</a>}
                     </span>
                   </span>
                 </li>
               ))}
-            </ul>
+            </ul></>
           )}
         </>
       )}
@@ -495,8 +491,8 @@ function TransferBar({ sel, transfer }: { sel: Set<string>; transfer: Set<string
       <div><span className={styles.obXferK}>선택 노선</span>
         {ids.map(id => <span key={id} className={styles.obXferPill} style={{ background: chipBg(id), color: chipTextColor(chipBg(id)) }}>{ROUTE_LABEL[id]}</span>)}
       </div>
-      <div><span className={styles.obXferK}>공유 환승역</span>
-        <span className={styles.obXferV}>{shared.length ? shared.join(' · ') : '없음 — 이 노선들끼리는 직접 환승 불가'}</span>
+      <div><span className={styles.obXferK}>함께 지나는 역</span>
+        <span className={styles.obXferV}>{shared.length ? shared.join(' · ') : '표시된 공통 역 없음'}</span>
       </div>
     </div>
   );
@@ -539,18 +535,18 @@ function JourneyBar({ jFrom, jTo, journey, clearAll, focusedDirect, setFocusedDi
     const isSingle = allRoutes.length === 1;
     body = (
       <div>
-        <span className={styles.obXferK}>직통 노선</span>
+        <span className={styles.obXferK}>직통 후보</span>
         <span className={styles.obDirectChips}>{allRoutes.map(id => isSingle ? labelChip(id) : selectChip(id))}</span>
       </div>
     );
   }
-  else if (journey?.type === 'transfer') body = <span className={styles.obJtransfer}>{toggleChip(journey.routes![0])}<span className={styles.obJarr}>→</span><span className={styles.obJvia}>{st(journey.via!)}에서 환승</span><span className={styles.obJarr}>→</span>{toggleChip(journey.routes![1])}</span>;
+  else if (journey?.type === 'transfer') body = <span className={styles.obJtransfer}>{toggleChip(journey.routes![0])}<span className={styles.obJarr}>→</span><span className={styles.obJvia}>{st(journey.via!)} 경유</span><span className={styles.obJarr}>→</span>{toggleChip(journey.routes![1])}</span>;
   else if (journey?.type === 'transfer2') {
     const jj = journey as unknown as { routes: string[]; via1: string; via2: string };
     body = (
       <div>
-        <span className={styles.obXferK}>2회 환승 경로</span>
-        <span className={styles.obJtransfer}>{toggleChip(jj.routes[0])}<span className={styles.obJarr}>→</span><span className={styles.obJvia}>{st(jj.via1)}에서 환승</span><span className={styles.obJarr}>→</span>{toggleChip(jj.routes[1])}<span className={styles.obJarr}>→</span><span className={styles.obJvia}>{st(jj.via2)}에서 환승</span><span className={styles.obJarr}>→</span>{toggleChip(jj.routes[2])}</span>
+        <span className={styles.obXferK}>2회 환승 후보</span>
+        <span className={styles.obJtransfer}>{toggleChip(jj.routes[0])}<span className={styles.obJarr}>→</span><span className={styles.obJvia}>{st(jj.via1)} 경유</span><span className={styles.obJarr}>→</span>{toggleChip(jj.routes[1])}<span className={styles.obJarr}>→</span><span className={styles.obJvia}>{st(jj.via2)} 경유</span><span className={styles.obJarr}>→</span>{toggleChip(jj.routes[2])}</span>
       </div>
     );
   }
@@ -559,11 +555,13 @@ function JourneyBar({ jFrom, jTo, journey, clearAll, focusedDirect, setFocusedDi
     <div className={`${styles.obXfer} ${styles.obJourney}`}>
       <div><span className={styles.obXferK}>경로</span><span className={styles.obJroute}>{jFrom ? st(jFrom) : <span className={styles.obPlaceholder}>출발역</span>} → {jTo ? st(jTo) : <span className={styles.obPlaceholder}>도착역</span>}</span></div>
       <div>{body}</div>
+      {both && !sameStation && journey && <p className={styles.obBasis}>노선도상 연결 후보입니다. 회차 뒤 계속 탑승할 수 있는지, 정류장 간 이동과 환승이 가능한지는 탑승 전에 확인하세요.</p>}
+      {both && <p>노선 연결만 표시합니다. 운행이 확인되지 않은 심야A21은 경로에서 제외했습니다.</p>}
       <div className={styles.obJacts}>
         {both && (
           <span className={styles.obMapLinks}>
-            <a href="https://map.kakao.com/?nil_profile=title&nil_src=local" target="_blank" rel="noopener noreferrer">카카오맵 길찾기</a>
-            <a href="https://map.naver.com/p/directions/-/-/-/transit?c=15.00,0,0,0,dh" target="_blank" rel="noopener noreferrer">네이버지도 길찾기</a>
+            <a href="https://map.kakao.com/" target="_blank" rel="noopener noreferrer">카카오맵 열기</a>
+            <a href="https://map.naver.com/p/directions/-/-/-/transit?c=15.00,0,0,0,dh" target="_blank" rel="noopener noreferrer">네이버 길찾기 · 직접 입력</a>
           </span>
         )}
         {!hideReset && <button className={`${styles.obBtn} ${styles.sm} ${styles.ghost}`} onClick={clearAll}>초기화</button>}
@@ -573,18 +571,46 @@ function JourneyBar({ jFrom, jTo, journey, clearAll, focusedDirect, setFocusedDi
 }
 
 /* ── SVG Map ── */
+const KEYBOARD_STATIONS = Object.keys(NODES).sort((a, b) => a.localeCompare(b, 'ko'));
+
 function SvgMap({ svgRef, order, rOpacity, rWidth, isAll, activeNodes, transfer, sel, toggle, station, setStation, jFrom, jTo, segs, vb, className }: {
   svgRef?: React.RefObject<SVGSVGElement | null>; order: string[];
   rOpacity: (id: string) => number; rWidth: (id: string) => number;
   isAll: boolean; activeNodes: Set<string> | null; transfer: Set<string>;
   sel: Set<string>; toggle: (id: string) => void;
-  station: string | null; setStation: (n: string) => void;
+  station: string | null; setStation: (n: string, trigger?: SVGGElement) => void;
   jFrom: string | null; jTo: string | null;
   segs: Record<string, string> | null;
   vb: VB;
   className?: string;
 }) {
   const [hover, setHover] = useState<string | null>(null);
+  const [focusedStation, setFocusedStation] = useState(KEYBOARD_STATIONS[0]);
+  const stationButtons = useRef<Record<string, SVGGElement | null>>({});
+  const instructionsId = useId();
+
+  function handleStationKey(event: React.KeyboardEvent<SVGGElement>, name: string) {
+    const { key } = event;
+    if (key === 'Enter' || key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) setStation(name, event.currentTarget);
+      return;
+    }
+    const index = KEYBOARD_STATIONS.indexOf(name);
+    const last = KEYBOARD_STATIONS.length - 1;
+    let next: number;
+    switch (key) {
+      case 'Home': next = 0; break;
+      case 'End': next = last; break;
+      case 'ArrowRight':
+      case 'ArrowDown': next = (index + 1) % (last + 1); break;
+      case 'ArrowLeft':
+      case 'ArrowUp': next = (index + last) % (last + 1); break;
+      default: return;
+    }
+    event.preventDefault();
+    stationButtons.current[KEYBOARD_STATIONS[next]]?.focus();
+  }
 
   const lines = order.map(id => {
     const seld = sel.has(id), d = routeD(id);
@@ -608,7 +634,7 @@ function SvgMap({ svgRef, order, rOpacity, rWidth, isAll, activeNodes, transfer,
     const isXfer = routes.length >= 2;
     const active = isAll || (activeNodes?.has(name) ?? false);
     const op = (active || name === hover) ? 1 : 0.12;
-    const blink = transfer.has(name);
+    const blink = active && transfer.has(name);
     const r = isXfer ? 11 : 7;
     const showLabel = isAll ? (isXfer || TERMINI.has(name) || name === hover || name === station || name === jFrom || name === jTo) : (active || name === hover);
     let dir = LABEL_OVERRIDE[name];
@@ -629,9 +655,25 @@ function SvgMap({ svgRef, order, rOpacity, rWidth, isAll, activeNodes, transfer,
       <text key={name} x={lx} y={ly} dy={ddy} textAnchor={anc} opacity={op} fontSize={isXfer ? 26 : 22} fontWeight={isXfer ? 700 : 600} fill={blink ? '#B35F00' : '#1a1a1a'} stroke="#f3f1ea" strokeWidth={4.5} paintOrder="stroke" style={{ strokeLinejoin: 'round', cursor: 'pointer' }} onClick={() => setStation(name)}>{nm}</text>
     );
     circleEls.push(
-      <g key={name} opacity={op} style={{ cursor: 'pointer' }} onClick={() => setStation(name)} onMouseEnter={() => setHover(name)} onMouseLeave={() => setHover(h => h === name ? null : h)}>
+      <g
+        key={name}
+        ref={(node) => { stationButtons.current[name] = node; }}
+        className={styles.stationControl}
+        opacity={op}
+        style={{ cursor: 'pointer' }}
+        role="button"
+        tabIndex={name === focusedStation ? 0 : -1}
+        aria-label={name}
+        aria-expanded={station === name}
+        aria-describedby={instructionsId}
+        onFocus={() => setFocusedStation(name)}
+        onKeyDown={(event) => handleStationKey(event, name)}
+        onClick={(event) => setStation(name, event.detail === 0 ? event.currentTarget : undefined)}
+        onMouseEnter={() => setHover(name)}
+        onMouseLeave={() => setHover(h => h === name ? null : h)}
+      >
         {/* 터치 타깃 확대 — SVG 축소 시에도 탭 가능하도록 */}
-        <circle cx={x} cy={y} r={Math.max(r + 14, 22)} fill="transparent" />
+        <circle className={styles.stationHit} cx={x} cy={y} r={Math.max(r + 14, 22)} fill="transparent" />
         {blink && <circle className={styles.blink} cx={x} cy={y} r={r + 5} fill="none" stroke="#FF9500" strokeWidth={4} />}
         {!blink && name === station && <circle className={styles.blink} cx={x} cy={y} r={r + 5} fill="none" stroke="#2b6fd6" strokeWidth={4} />}
         <circle cx={x} cy={y} r={r} fill="#fff" stroke={blink ? '#E07B00' : (isXfer ? '#333' : '#888')} strokeWidth={isXfer ? 3 : 2.2} />
@@ -647,7 +689,8 @@ function SvgMap({ svgRef, order, rOpacity, rWidth, isAll, activeNodes, transfer,
   });
 
   return (
-    <svg ref={svgRef} className={className || styles.obSvg} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="서울 올빼미버스 노선도">
+    <svg ref={svgRef} className={className || styles.obSvg} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} xmlns="http://www.w3.org/2000/svg" role="group" aria-label="서울 올빼미버스 노선도">
+      <desc id={instructionsId}>방향키로 가나다순으로 역을 이동하고 Enter 또는 스페이스바로 정류소 정보를 엽니다.</desc>
       <desc>ⓒ 2026 SeoulAutonomous.com · 서울 올빼미버스 노선도 도식 · 제작자가 직접 작도한 창작물 · All Rights Reserved · 무단 복제·재배포 금지 · 출처: SeoulAutonomous.com</desc>
       <rect x={VBX} y={VBY} width={VBW} height={VBH} fill="#f7f4ec" />
       {RIVER.d && (
@@ -664,12 +707,35 @@ function SvgMap({ svgRef, order, rOpacity, rWidth, isAll, activeNodes, transfer,
   );
 }
 
-/* ── Main Component ── */
-export function NightBusMap({ stationStops = {}, towards = {}, routePaths = {} }: NightBusMapProps = {}) {
-  const [sel, setSel] = useState<Set<string>>(() => new Set());
+function subscribeToLine(onChange: () => void) {
+  window.addEventListener('popstate', onChange);
+  return () => window.removeEventListener('popstate', onChange);
+}
+function linkedLine() {
+  const lines = new URLSearchParams(window.location.search).getAll('line');
+  return lines.length === 1 ? ROUTE_ORDER.find(id => id !== 'A21' && id === lines[0]) ?? '' : '';
+}
+const noLine = () => '';
+
+/* Keep the static map available before hydration. A deep link selects a route once, then
+   the ordinary map controls (including reset and multi-select) own the selection. */
+export function NightBusMap(props: NightBusMapProps = {}) {
+  const line = useSyncExternalStore(subscribeToLine, linkedLine, noLine);
+  return <MapSession key={line} initialLine={line} {...props} />;
+}
+
+function MapSession({ stationStops = {}, towards = {}, routePaths = {}, initialLine }: NightBusMapProps & { initialLine: string }) {
+  const [sel, setSel] = useState<Set<string>>(() => new Set(initialLine ? [initialLine] : []));
   const [station, setStation] = useState<string | null>(null);
-  const [jFrom, setJFrom] = useState<string | null>(null);
-  const [jTo, setJTo] = useState<string | null>(null);
+  const [fromField, setFromField] = useState<StationField>({ station: null, draft: '' });
+  const [toField, setToField] = useState<StationField>({ station: null, draft: '' });
+  const jFrom = fromField.station;
+  const jTo = toField.station;
+  const setJFrom = useCallback((name: string | null) => setFromField({ station: name, draft: '' }), []);
+  const setJTo = useCallback((name: string | null) => setToField({ station: name, draft: '' }), []);
+  const stationTrigger = useRef<SVGGElement | null>(null);
+  const inlineCardClose = useRef<HTMLButtonElement>(null);
+  const fullscreenCardClose = useRef<HTMLButtonElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
   /* ── 경로 바 칩 상태 ── */
@@ -691,7 +757,9 @@ export function NightBusMap({ stationStops = {}, towards = {}, routePaths = {} }
 
   const journey = useMemo(() => {
     if (!jFrom || !jTo || jFrom === jTo) return null;
-    const rOf = (n: string) => ROUTE_ORDER.filter(id => ROUTE_MEMBER[id]?.includes(n));
+    // Keep the owner's A21 drawing selectable as a record only.
+    const eligible = ROUTE_ORDER.filter(id => id !== 'A21');
+    const rOf = (n: string) => eligible.filter(id => ROUTE_MEMBER[id]?.includes(n));
     const direct = rOf(jFrom).filter(id => ROUTE_MEMBER[id]?.includes(jTo));
     if (direct.length) {
       let best = direct[0], bh = 1e9;
@@ -710,7 +778,7 @@ export function NightBusMap({ stationStops = {}, towards = {}, routePaths = {} }
     if (best) return best;
     // 환승 2회 폴백: rA → X환승 → rC → Y환승 → rB
     let best2: { type: string; routes: string[]; via1: string; via2: string; h: number } | null = null;
-    const allRoutes = Object.keys(ROUTE_MEMBER);
+    const allRoutes = eligible;
     rOf(jFrom).forEach(ra => rOf(jTo).forEach(rb => {
       if (ra === rb) return;
       allRoutes.forEach(rc => {
@@ -734,76 +802,89 @@ export function NightBusMap({ stationStops = {}, towards = {}, routePaths = {} }
 
   const sameStationGlobal = !!(jFrom && jTo && jFrom === jTo);
   const jActive = !!(journey && (journey as { routes?: string[] }).routes);
-  const allDirectRoutes = useMemo<string[]>(() => (jActive && journey?.type === 'direct' ? [journey.routes![0], ...(journey.alt || [])] : []), [jActive, journey]);
+  const activeDirect = journey?.type === 'direct' ? focusedDirect ?? journey.routes![0] : null;
 
-  // dispSel: 케이스별 보여줄 노선 집합
-  const dispSel = (() => {
-    if (sameStationGlobal) return new Set<string>();
-    if (!jActive) return sel;
-    const j = journey as { type: string; routes: string[] };
-    if (j.type === 'direct') {
-      // 직통: focusedDirect가 있으면 그것만, 없으면 best(routes[0])
-      const show = focusedDirect && allDirectRoutes.includes(focusedDirect) ? focusedDirect : j.routes[0];
-      return new Set([show]);
-    }
-    // 환승(1회/2회): hiddenLegs에 없는 것만
-    return new Set(j.routes.filter(id => !hiddenLegs.has(id)));
-  })();
-  // 🔴 근본 수정: 경로 활성 중엔 빈 집합이어도 전체 노선으로 안 빠짐
+  // The selected line, segment, and station labels use the same visible legs.
+  const visibleLegs = useMemo(() => {
+    if (!jActive || !jFrom || !jTo || !journey) return null;
+    if (activeDirect) return [{ id: activeDirect, from: jFrom, to: jTo }];
+    const j = journey as { routes: string[]; via?: string; via1?: string; via2?: string };
+    const stops = j.via ? [jFrom, j.via, jTo] : [jFrom, j.via1!, j.via2!, jTo];
+    return j.routes.map((id, i) => ({ id, from: stops[i], to: stops[i + 1] }))
+      .filter(leg => !hiddenLegs.has(leg.id));
+  }, [jActive, jFrom, jTo, journey, activeDirect, hiddenLegs]);
+
+  const dispSel = useMemo(() => {
+    if (visibleLegs) return new Set(visibleLegs.map(leg => leg.id));
+    return sameStationGlobal ? new Set<string>() : sel;
+  }, [visibleLegs, sameStationGlobal, sel]);
   const isAll = dispSel.size === 0 && !jActive && !sameStationGlobal;
 
-  const journeySegs = useMemo(() => {
-    if (!jActive || !journey) return null;
-    const j = journey as { type: string; routes: string[]; via?: string };
-    const segs: Record<string, string> = {};
-    if (j.type === 'direct') {
-      // 직통: focusedDirect가 있으면 그 노선 segment, 없으면 best
-      const show = focusedDirect && allDirectRoutes.includes(focusedDirect) ? focusedDirect : j.routes[0];
-      segs[show] = routeSegD(show, jFrom!, jTo!);
-    } else if (j.type === 'transfer') {
-      // 환승 1회: hiddenLegs에 없는 leg만
-      if (!hiddenLegs.has(j.routes[0])) segs[j.routes[0]] = routeSegD(j.routes[0], jFrom!, j.via!);
-      if (!hiddenLegs.has(j.routes[1])) segs[j.routes[1]] = routeSegD(j.routes[1], j.via!, jTo!);
-    } else if (j.type === 'transfer2') {
-      // 환승 2회: leg 3개
-      const jj = journey as unknown as { via1: string; via2: string; routes: string[] };
-      if (!hiddenLegs.has(jj.routes[0])) segs[jj.routes[0]] = routeSegD(jj.routes[0], jFrom!, jj.via1);
-      if (!hiddenLegs.has(jj.routes[1])) segs[jj.routes[1]] = routeSegD(jj.routes[1], jj.via1, jj.via2);
-      if (!hiddenLegs.has(jj.routes[2])) segs[jj.routes[2]] = routeSegD(jj.routes[2], jj.via2, jTo!);
-    }
-    return Object.keys(segs).length ? segs : null;
-  }, [jActive, journey, jFrom, jTo, focusedDirect, hiddenLegs, allDirectRoutes]);
+  const journeySegs = useMemo(() => visibleLegs?.length
+    ? Object.fromEntries(visibleLegs.map(({ id, from, to }) => [id, routeSegD(id, from, to)]))
+    : null, [visibleLegs]);
 
   const toggle = useCallback((id: string) => {
     if (jFrom || jTo) { setJFrom(null); setJTo(null); resetJourneyUi(); setSel(new Set([id])); return; }
     setSel(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  }, [jFrom, jTo, resetJourneyUi]);
-  const clearSel = useCallback(() => { setSel(new Set()); setStation(null); setJFrom(null); setJTo(null); resetJourneyUi(); }, [resetJourneyUi]);
-  const setFrom = useCallback((n: string) => { setJFrom(n); resetJourneyUi(); setStation(null); }, [resetJourneyUi]);
-  const setTo = useCallback((n: string) => { setJTo(n); resetJourneyUi(); setStation(null); }, [resetJourneyUi]);
-  const pickStation = useCallback((n: string) => {
-    setStation(n);
-    if (!jFrom) { setJFrom(n); resetJourneyUi(); }
-    else if (!jTo && n !== jFrom) { setJTo(n); resetJourneyUi(); }
-  }, [jFrom, jTo, resetJourneyUi]);
+  }, [jFrom, jTo, resetJourneyUi, setJFrom, setJTo]);
+  const clearSel = useCallback(() => {
+    stationTrigger.current = null;
+    setSel(new Set());
+    setStation(null);
+    setJFrom(null);
+    setJTo(null);
+    resetJourneyUi();
+  }, [resetJourneyUi, setJFrom, setJTo]);
+  const closeCard = useCallback(() => {
+    stationTrigger.current?.focus({ preventScroll: true });
+    stationTrigger.current = null;
+    setStation(null);
+  }, []);
+  const setFrom = (name: string) => { setJFrom(name); resetJourneyUi(); closeCard(); };
+  const setTo = (name: string) => { setJTo(name); resetJourneyUi(); closeCard(); };
+  const pickStation = (name: string, trigger?: SVGGElement) => {
+    stationTrigger.current = trigger ?? null;
+    setStation(name);
+    if (!jFrom) { setJFrom(name); resetJourneyUi(); }
+    else if (!jTo && name !== jFrom) { setJTo(name); resetJourneyUi(); }
+    if (trigger) {
+      requestAnimationFrame(() => {
+        if (stationTrigger.current !== trigger) return;
+        (isFullscreen ? fullscreenCardClose : inlineCardClose).current?.focus();
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (!station) return;
+    const handleCardEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      closeCard();
+    };
+    document.addEventListener('keydown', handleCardEscape);
+    return () => document.removeEventListener('keydown', handleCardEscape);
+  }, [closeCard, station]);
 
   const activeNodes = useMemo(() => {
     if (isAll) return null;
     const s = new Set<string>();
-    if (jActive && journey) {
-      const j = journey as { type: string; routes: string[]; via?: string };
-      const between = (id: string, a: string, b: string) => {
-        const arr = ROUTE_MEMBER[id] || []; let i = arr.indexOf(a), jj = arr.indexOf(b);
-        if (i < 0 || jj < 0) return [] as string[];
-        if (i > jj) { const t = i; i = jj; jj = t; } return arr.slice(i, jj + 1);
-      };
-      if (j.type === 'direct') between(j.routes[0], jFrom!, jTo!).forEach(n => s.add(n));
-      else if (j.type === 'transfer') { between(j.routes[0], jFrom!, j.via!).forEach(n => s.add(n)); between(j.routes[1], j.via!, jTo!).forEach(n => s.add(n)); }
-      else if (j.type === 'transfer2') { const jj = journey as unknown as { via1: string; via2: string; routes: string[] }; between(jj.routes[0], jFrom!, jj.via1).forEach(n => s.add(n)); between(jj.routes[1], jj.via1, jj.via2).forEach(n => s.add(n)); between(jj.routes[2], jj.via2, jTo!).forEach(n => s.add(n)); }
-    } else dispSel.forEach(id => ROUTE_MEMBER[id]?.forEach(n => s.add(n)));
-    if (jFrom) s.add(jFrom); if (jTo) s.add(jTo);
+    if (visibleLegs) {
+      for (const { id, from, to } of visibleLegs) {
+        const route = ROUTE_MEMBER[id];
+        const start = route.indexOf(from), end = route.indexOf(to);
+        if (start >= 0 && end >= 0) {
+          route.slice(Math.min(start, end), Math.max(start, end) + 1).forEach(name => s.add(name));
+        }
+      }
+    } else {
+      dispSel.forEach(id => ROUTE_MEMBER[id]?.forEach(name => s.add(name)));
+      if (jFrom) s.add(jFrom);
+      if (jTo) s.add(jTo);
+    }
     return s;
-  }, [jActive, journey, jFrom, jTo, isAll, dispSel]);
+  }, [visibleLegs, jFrom, jTo, isAll, dispSel]);
 
   const transfer = useMemo(() => {
     if (jActive && journey) {
@@ -849,9 +930,11 @@ export function NightBusMap({ stationStops = {}, towards = {}, routePaths = {} }
   const activeTouchRef = useRef<{ id: number; x: number; y: number; moved: boolean; onSvg: boolean } | null>(null); // 진행 중 탭
 
   const fsOverlayRef = useRef<HTMLDivElement | null>(null);
-  const fsReturnRef = useRef<HTMLElement | null>(null); // 닫은 뒤 포커스를 돌려줄 요소 (접근성 감사 B3)
+  const fsReturnRef = useRef<HTMLElement | SVGElement | null>(null);
   const openFullscreen = useCallback(() => {
-    fsReturnRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement;
+    fsReturnRef.current = active instanceof HTMLElement || active instanceof SVGElement ? active : null;
+    stationTrigger.current = null;
     savedOverflow.current = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     setFsVb(FS_VB);
@@ -880,6 +963,7 @@ export function NightBusMap({ stationStops = {}, towards = {}, routePaths = {} }
   const enterFullscreenNow = useCallback(() => beginFullscreenEntry(false), [beginFullscreenEntry]);
 
   const closeFullscreen = useCallback(() => {
+    stationTrigger.current = null;
     document.body.style.overflow = savedOverflow.current;
     setIsFullscreen(false);
     fsOpenLockRef.current = false; // 진입 잠금 해제
@@ -966,9 +1050,9 @@ export function NightBusMap({ stationStops = {}, towards = {}, routePaths = {} }
       return;
     }
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); closeFullscreen(); return; }
+      if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); closeFullscreen(); return; }
       if (e.key !== 'Tab' || !fsOverlayRef.current) return;
-      const nodes = Array.from(fsOverlayRef.current.querySelectorAll<HTMLElement>('button, a[href], input, select, [tabindex]:not([tabindex="-1"])')).filter(n => !n.hasAttribute('disabled') && n.offsetParent !== null);
+      const nodes = Array.from(fsOverlayRef.current.querySelectorAll<HTMLElement | SVGElement>('button, a[href], input, select, [tabindex]:not([tabindex="-1"])')).filter(n => !n.hasAttribute('disabled') && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden');
       if (nodes.length === 0) return;
       const first = nodes[0], last = nodes[nodes.length - 1], cur = document.activeElement;
       if (e.shiftKey && (cur === first || !fsOverlayRef.current.contains(cur))) { e.preventDefault(); last.focus(); }
@@ -1040,13 +1124,24 @@ export function NightBusMap({ stationStops = {}, towards = {}, routePaths = {} }
 
   return (
     <div className={styles.ob}>
-      <Header isAll={isAll && !jFrom && !jTo} clearSel={clearSel} exportPNG={exportPNG} onPickFrom={(n) => { setJFrom(n); resetJourneyUi(); }} onPickTo={(n) => { setJTo(n); resetJourneyUi(); }} jFrom={jFrom} jTo={jTo} onFullscreen={enterFullscreenNow} />
-      <Legend sel={dispSel} toggle={toggle} />
+      <Header
+        isAll={isAll && !jFrom && !jTo && !fromField.draft && !toField.draft}
+        clearSel={clearSel}
+        exportPNG={exportPNG}
+        onPickFrom={(n) => { setJFrom(n); resetJourneyUi(); }}
+        onPickTo={(n) => { setJTo(n); resetJourneyUi(); }}
+        onEditFrom={(draft) => { setFromField({ station: null, draft }); resetJourneyUi(); }}
+        onEditTo={(draft) => { setToField({ station: null, draft }); resetJourneyUi(); }}
+        fromField={fromField}
+        toField={toField}
+        onFullscreen={enterFullscreenNow}
+      />
 
       {/* ── Inline map (항상 렌더 — 절대 언마운트 안 함) ── */}
       <div
         ref={stageRef}
         className={styles.obStage}
+        inert={isFullscreen}
         onMouseDown={handleStageMouseDown}
         onDoubleClick={handleStageDoubleClick}
         onPointerDown={handleStagePointerDown}
@@ -1056,23 +1151,27 @@ export function NightBusMap({ stationStops = {}, towards = {}, routePaths = {} }
         style={isMobile && isZoomed ? { touchAction: 'none' } : { touchAction: 'pan-y' }}
       >
         <SvgMap svgRef={svgRef} {...svgMapProps} vb={vb} />
-        {station && <StationCard station={station} sel={dispSel} toggle={toggle} setStation={setStation} setFrom={setFrom} setTo={setTo} jFrom={jFrom} jTo={jTo} stops={stationStops[station] ?? []} towards={towards} routePaths={routePaths} />}
-        {!jFrom && !jTo && sel.size >= 2 && <TransferBar sel={sel} transfer={transfer} />}
         {isMobile && isZoomed && (
           <button className={styles.obResetBtn} onClick={(e) => { e.stopPropagation(); resetVB(); }} aria-label="전체 보기">
             전체 보기
           </button>
         )}
       </div>
-      {(jFrom || jTo) && <JourneyBar jFrom={jFrom} jTo={jTo} journey={journey} clearAll={clearSel} focusedDirect={focusedDirect} setFocusedDirect={setFocusedDirect} hiddenLegs={hiddenLegs} toggleLeg={toggleLeg} />}
+      <div className={styles.selectionDock} inert={isFullscreen}>
+        {station && <StationCard station={station} sel={dispSel} toggle={toggle} closeCard={closeCard} closeRef={inlineCardClose} setFrom={setFrom} setTo={setTo} jFrom={jFrom} jTo={jTo} stops={stationStops[station] ?? []} towards={towards} routePaths={routePaths} />}
+        {!jFrom && !jTo && sel.size >= 2 && <TransferBar sel={sel} transfer={transfer} />}
+      {(jFrom || jTo) && <JourneyBar jFrom={jFrom} jTo={jTo} journey={journey} clearAll={clearSel} focusedDirect={activeDirect} setFocusedDirect={setFocusedDirect} hiddenLegs={hiddenLegs} toggleLeg={toggleLeg} />}
+      </div>
+      <Legend sel={dispSel} toggle={toggle} />
 
       {/* ── Fullscreen overlay (인라인 위에 조건부로 얹음) ── */}
       {isFullscreen && (
         <div ref={fsOverlayRef} className={styles.obOverlay} role="dialog" aria-modal="true" aria-label="전체화면 노선도">
-          <button ref={fsCloseRef} className={styles.obFsClose} onClick={closeFullscreen} aria-label="전체화면 닫기">✕</button>
+          <button ref={fsCloseRef} className={styles.obFsClose} onClick={closeFullscreen} aria-label="전체화면 닫기"><HomeIcon name="close" size={20}/></button>
           <div className={styles.obFsControls}>
-            <button className={`${styles.obFsCtrlBtn} ${styles.obFsCtrlPrimary}`} onClick={exportPNG}>PNG 저장</button>
-            <button className={styles.obFsCtrlBtn} onClick={() => { clearSel(); fsResetVB(); }}>초기화</button>
+            <strong className={styles.fsTitle}><HomeIcon name="network" size={20}/>심야버스 노선도</strong>
+            <button className={`${styles.obFsCtrlBtn} ${styles.obFsCtrlPrimary}`} onClick={exportPNG}><HomeIcon name="download" size={16}/>PNG 저장</button>
+            <button className={styles.obFsCtrlBtn} onClick={() => { clearSel(); fsResetVB(); }}><HomeIcon name="reset" size={16}/>초기화</button>
           </div>
           <div
             ref={fsStageRef}
@@ -1083,16 +1182,16 @@ export function NightBusMap({ stationStops = {}, towards = {}, routePaths = {} }
             <SvgMap {...svgMapProps} vb={fsVb} className={styles.obOverlaySvg} />
           </div>
           <div className={styles.obFsDock}>
-            {station && <StationCard station={station} sel={dispSel} toggle={toggle} setStation={setStation} setFrom={setFrom} setTo={setTo} jFrom={jFrom} jTo={jTo} stops={stationStops[station] ?? []} towards={towards} routePaths={routePaths} />}
+            {station && <StationCard station={station} sel={dispSel} toggle={toggle} closeCard={closeCard} closeRef={fullscreenCardClose} setFrom={setFrom} setTo={setTo} jFrom={jFrom} jTo={jTo} stops={stationStops[station] ?? []} towards={towards} routePaths={routePaths} />}
             {!jFrom && !jTo && sel.size >= 2 && <TransferBar sel={sel} transfer={transfer} />}
-            {(jFrom || jTo) && <JourneyBar jFrom={jFrom} jTo={jTo} journey={journey} clearAll={clearSel} focusedDirect={focusedDirect} setFocusedDirect={setFocusedDirect} hiddenLegs={hiddenLegs} toggleLeg={toggleLeg} hideReset />}
+            {(jFrom || jTo) && <JourneyBar jFrom={jFrom} jTo={jTo} journey={journey} clearAll={clearSel} focusedDirect={activeDirect} setFocusedDirect={setFocusedDirect} hiddenLegs={hiddenLegs} toggleLeg={toggleLeg} hideReset />}
           </div>
           {isMobile && fsIsZoomed && (
             <button className={styles.obResetBtn} style={{ zIndex: 10001 }} onClick={(e) => { e.stopPropagation(); fsResetVB(); }} aria-label="전체 보기">
               전체 보기
             </button>
           )}
-          {fsShowHint && isMobile && (
+          {fsShowHint && isMobile && !REDUCED_MOTION && (
             <div className={styles.obFsHint} onAnimationEnd={() => setFsShowHint(false)}>핀치하여 확대</div>
           )}
         </div>

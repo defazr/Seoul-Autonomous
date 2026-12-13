@@ -15,6 +15,15 @@ export function LangToggle({ enGuideTitle, inline = false, label = 'Language' }:
   const go = (next: 'en' | 'ko') => {
     if (next === locale) return;
     if (next === 'en' && enFallbackPath) { router.replace(enFallbackPath, { locale: 'en' }); return; }
+    if (pathname.startsWith('/hubs/')) {
+      const board = document.querySelector<HTMLElement>('[data-boarding]');
+      const state = new URLSearchParams();
+      if (board?.dataset.line) state.set('line', board.dataset.line);
+      if (board?.dataset.ars) state.set('ars', board.dataset.ars);
+      // This page loads a language-specific SDK. Carry only the public route and stop in the fragment.
+      window.location.replace('/' + next + pathname + (state.size ? '#' + state : ''));
+      return;
+    }
     router.replace(pathname, { locale: next });
   };
 

@@ -34,8 +34,8 @@ const STOP_NAMES_PATH = join(WEB_ROOT, 'data/stops/stop-names.json');
 /** Phase 0 정답 매트릭스 (기대값 — 계산 경로와 분리) */
 const EXPECTED = {
   routes: 11,
-  uniqueStops: 267,
-  stopVisits: 307,
+  uniqueStops: 268,
+  stopVisits: 308,
   multiRouteStops: 33,
   multiExactly2Routes: 28,
   multiExactly3Routes: 5,
@@ -43,7 +43,7 @@ const EXPECTED = {
   sameRoutePairs: 90,
   stopIdNull: 0,
   stopIdNameConflicts: 0,
-  officialEn: 261,
+  officialEn: 262,
   fallbackEn: 6,
   routesWithExactlyOneTurnaround: 11,
   duplicateAffectedRoutes: 2,

@@ -34,7 +34,7 @@ export function HowToRideClient({
 
   const sectionTitleStyle: React.CSSProperties = {
     fontWeight: 500,
-    fontSize: 11,
+    fontSize: 13,
     lineHeight: '14px',
     color: 'var(--fg-2)',
     letterSpacing: '0.88px',

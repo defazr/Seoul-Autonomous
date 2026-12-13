@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { StatusDot } from '../ui/Pill';
+import { HomeIcon } from '../home/HomeIcon';
 import { useNightStatus, type ScheduleItem } from './useNightStatus';
 import styles from './StatusLine.module.css';
 
@@ -9,19 +9,18 @@ import styles from './StatusLine.module.css';
 export function StatusLine({ schedule, owlTotal }: { schedule: ScheduleItem[]; owlTotal: number }) {
   const t = useTranslations('nightHome.status');
   const st = useNightStatus(schedule);
-  const owlRunning = [...st.running].filter((no) => no !== 'A21').length;
+  const owlRunning = st.running.size;
   let text: React.ReactNode = t('init');
   if (st.ready) {
     if (owlRunning > 0) text = t.rich('running', { n: owlRunning, total: owlTotal, b: (c) => <b>{c}</b> });
-    else if (st.next) {
-      const h = Math.floor(st.next.waitMin / 60), m = st.next.waitMin % 60;
-      text = t.rich(h ? 'before' : 'beforeSoon', { first: st.next.first, no: st.next.no, h, m, b: (c) => <b>{c}</b> });
-    }
+    else text = t('checkTimes');
+
   }
   return (
     <div className={styles.status}>
-      <span className={styles.item}><StatusDot on={st.ready && owlRunning > 0} />{text}</span>
-      <span className={styles.item}>{t.rich('basis', { time: st.time, b: (c) => <b>{c}</b> })}{st.pinned && <span className={styles.pin}>{t('pinned')}</span>}</span>
+      <span className={styles.item}><HomeIcon name="clock" size={18}/><span>{text}</span></span>
+      {st.ready && <span className={styles.scope}>{t('checkService')}</span>}
+      <span className={styles.item}><span>{t.rich('basis', { time: st.time, b: (c) => <b>{c}</b> })}</span>{st.pinned && <span className={styles.pin}>{t('pinned')}</span>}</span>
     </div>
   );
 }

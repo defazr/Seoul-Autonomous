@@ -2,3 +2,10 @@
 .item { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .status b { font-family: var(--font-mono); font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; }
 .pin { font-size: 11px; color: var(--warn); font-family: var(--font-mono); }
+
+.scope { color: #d1dfed; padding-inline-start: 12px; border-inline-start: 1px solid #65728a; }
+.item svg { flex: none; color: #bad9e9; }
+@media (max-width: 650px) {
+  .status { gap: 3px 10px; }
+  .scope { padding-inline-start: 0; border: 0; }
+}

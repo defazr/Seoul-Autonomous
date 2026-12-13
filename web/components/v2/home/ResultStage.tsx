@@ -1,14 +1,18 @@
 'use client';
 
+import { haversine, hubVisits } from '../../../lib/night-bus/core.mjs';
+
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '../../../i18n/navigation';
 import { Pill } from '../ui/Pill';
 import { onColor, routeDisplayColor } from '../../../lib/v2/route-color';
 import type { Leg } from '../../../lib/night-bus/client-model';
 import { inWindow } from '../night/useNightStatus';
 import { useSearch } from './SearchContext';
+import { StopChoiceNote } from './StopChoiceNote';
 import styles from './home.module.css';
+import resultStyles from './result-preview.module.css';
 
 /** 시안 v2.3 의 평면 버스 — 노선색과 번호를 입는다. 바퀴·전조등은 CSS 애니메이션. */
 function BusSvg({ no, color, label, className }: { no: string; color: string; label: string; className: string }) {
@@ -50,6 +54,7 @@ const TRANSFER_TIMELINE: [number, number][] = [[3200, 1], [4400, 2], [6500, 3]];
 /** 결과 무대 — 검색 후에만 나타난다. 왼쪽 도로에 버스가 들어오고, 오른쪽에 걷기·탑승·(환승)·하차 단계. 환승이면 버스 두 대가 차례로 온다. */
 export function ResultStage() {
   const t = useTranslations('nightHome.stage');
+  const locale = useLocale();
   const s = useSearch();
   const r = s.result;
   const ref = useRef<HTMLElement>(null);
@@ -73,45 +78,76 @@ export function ResultStage() {
 
   const j = r.journey;
   const legs: Leg[] = j.type === 'direct' || j.type === 'transfer' ? j.legs : [];
+  const uncertain = legs.filter(l => l.continuity !== 'same-direction');
   const a = legs[0], b = legs[1];
   const showing = phase >= 2 && b ? b : a; // 지금 도로에 있는 버스의 노선
+  let previewAction: string | undefined;
+  if (showing) {
+    const stop = { no: showing.no, name: showing.alight.name, ars: showing.alight.arsId };
+    if (showing === a && b) {
+      previewAction = showing.alight.arsId === b.board.arsId
+        ? t('previewTransfer', { ...stop, next: b.no })
+        : t('previewChangeStops', { ...stop, next: b.no, boardName: b.board.name, boardArs: b.board.arsId });
+    } else {
+      previewAction = t('previewAlight', stop);
+    }
+  }
   const busClass = !showing ? '' : phase === 1 ? styles.busDepart : phase === 3 ? styles.busParked : styles.busArrive;
   const signArs = phase >= 2 && b ? b.board.arsId : a?.board.arsId ?? '-----';
-  const title = j.type === 'direct' ? t('direct', { no: j.legs[0].no, n: j.stops })
+  const title = uncertain.length ? t('uncertainTitle', { routes: legs.map(l => l.no).join(' → ') })
+    : j.type === 'ambiguous' ? t('choosePlace') : j.type === 'direct' ? t('direct', { no: j.legs[0].no, n: j.stops })
     : j.type === 'transfer' ? t('transfer', { a: j.legs[0].no, b: j.legs[1].no, n: j.stops })
     : j.type === 'none' ? t('none') : j.type === 'same' ? t('same') : t('title');
   const phaseLabel = !a ? null : !b ? t('phaseBoard', { no: a.no }) : phase === 0 ? t('phaseBoard', { no: a.no }) : phase === 1 ? t('phaseTransfer', { name: a.alight.name, no: b.no }) : phase === 2 ? t('phaseBoard', { no: b.no }) : t('phaseArrived');
   const busAria = !a ? '' : b ? t('busAriaTransfer', { a: a.no, b: b.no }) : t('busAria', { no: a.no });
-  const dir = (l: Leg) => t('toward', { toward: l.toward });
-  const hubOf = (ars: string) => s.model?.hubs.find((h) => h.ars.includes(ars) && s.exposedHubs.includes(h.slug));
-  const links = (l: Leg, ars: string) => {
-    const hub = hubOf(ars);
+  const dir = (l: Leg) => l.continuity === 'unknown-direction' ? t('directionUnknown') : t('toward', { toward: l.toward });
+  const hubOf = (l: Leg) => s.model?.hubs.find(h => s.exposedHubs.includes(h.slug)
+    && hubVisits(s.model!.nb,h).some(v => v.routeNo === l.no && v.idx === l.board.idx));
+  const links = (l: Leg) => {
+    const hub = hubOf(l);
+    const englishRoute = locale === 'en' && l.no === 'N31';
     return (<>
-      {s.exposedRoutes.includes(l.no) && <Link href={`/night-bus/${l.no.toLowerCase()}`} locale="ko">{t('steps.routePage')} →</Link>}
-      {hub && <Link href={`/hubs/${hub.slug}`} locale="ko">{hub.name} {t('steps.hubPage')} →</Link>}
+      {s.exposedRoutes.includes(l.no) && <Link href={`/night-bus/${l.no.toLowerCase()}`} locale={englishRoute ? 'en' : 'ko'}>{t(englishRoute ? 'steps.routePageEn' : 'steps.routePage')} →</Link>}
+      {hub && <Link href={`/hubs/${hub.slug}`}>{locale === 'en' && hub.nameEn ? hub.nameEn : hub.name} {t('steps.hubPage')} →</Link>}
     </>);
   };
-  const boardMeta = (l: Leg, ars: string) => (<>
+  const interval = (l: Leg) => l.no === 'N51'
+    ? (locale === 'ko' ? '확인 필요' : 'unconfirmed')
+    : locale === 'ko' ? l.official.headway : l.official.headway.replace('~', '–').replace('분', ' min');
+  const boardMeta = (l: Leg) => (<>
     <span>{inWindow(l.official.firstBus, l.official.lastBus, r.atMin) ? t('steps.boardRunning') : t('steps.boardBefore', { first: l.official.firstBus })}</span>
-    {links(l, ars)}
+    {['N51', 'N37', 'N75'].includes(l.no) && <span>{locale === 'ko'
+      ? (l.no === 'N51' ? '기점 막차' : '기점 첫차') + ' · 서울시·TOPIS ' + s.meta.originCheckedOn + ' 대조'
+      : (l.no === 'N51' ? 'Last departure' : 'First departure') + ' · Seoul / TOPIS checked ' + s.meta.originCheckedOn}</span>}
+    {links(l)}
   </>);
 
   let steps: ReactNode;
-  if (j.type === 'unknown') steps = <div className={styles.empty}>{t('notFound')}</div>;
+  if (j.type === 'ambiguous') steps = (['from','to'] as const).map(field => j[field].length > 0 && (
+    <fieldset key={field} className={resultStyles.candidates}>
+      <legend>{t(field === 'from' ? 'chooseFrom' : 'chooseTo', { query: r[field] })}</legend>
+      {j[field].map(choice => <button type="button" key={choice.platform ?? choice.name}
+        onClick={() => { void s.search(field === 'from' ? choice : undefined, field === 'to' ? choice : undefined); }}>
+        <span lang="ko">{choice.name}</span>{choice.arsId && <> · {choice.arsId}</>}{choice.detail && <> · {choice.detail}</>}{(choice.nameEn || choice.searchAlias) && <> · {choice.nameEn ?? choice.searchAlias}</>}
+        <StopChoiceNote model={s.model} choice={choice}/>
+      </button>)}
+    </fieldset>
+  ));
+  else if (j.type === 'unknown') steps = <div className={styles.empty}>{t('notFound')}</div>;
   else if (j.type === 'same') steps = <div className={styles.empty}>{t('same')}</div>;
   else if (j.type === 'none') steps = <div className={styles.empty}>{t('noneText')}</div>;
   else {
     const last = b ?? a;
     steps = (<>
-      <Step k={t('steps.walk')} title={<>{t('steps.walkTitle', { ars: '', name: a.board.name })}<span className={styles.mono}> {a.board.arsId}</span></>} desc={r.originLoc ? t('steps.walkDescLoc', { m: Math.round(r.originLoc.dist / 10) * 10 }) : t('steps.walkDesc')} />
+      <Step k={t('steps.walk')} title={<>{t('steps.walkTitle', { ars: '', name: a.board.name })}<span className={styles.mono}> {a.board.arsId}</span></>} desc={r.originLoc ? t('steps.walkDescLoc', { m: Math.round(haversine(r.originLoc, a.board)) }) : t('steps.walkDesc')} />
       <Step k={a.no} board active={!b || phase <= 1} color={routeDisplayColor(a.no, a.color)} title={t('steps.board', { no: a.no, dir: dir(a) })}
-        desc={b ? t('steps.boardLeg', { n: a.stops, first: a.official.firstBus, last: a.official.lastBus, headway: a.official.headway }) : t('steps.boardDesc', { a: a.official.ends[0], b: a.official.ends[1], first: a.official.firstBus, last: a.official.lastBus, headway: a.official.headway })}
-        meta={boardMeta(a, a.board.arsId)} />
+        desc={b ? t('steps.boardLeg', { n: a.stops, first: a.official.firstBus, last: a.official.lastBus, headway: interval(a) }) : t('steps.boardDesc', { a: a.official.ends[0], b: a.official.ends[1], first: a.official.firstBus, last: a.official.lastBus, headway: interval(a) })}
+        meta={boardMeta(a)} />
       {b && (<>
         <Step k={t('steps.transfer')} active={phase === 1} title={t('steps.transferTitle', { name: a.alight.name, no: b.no })} desc={t('steps.transferDesc')} meta={<span>{t('steps.transferMeta', { a: a.alight.arsId, b: b.board.arsId })}</span>} />
-        <Step k={b.no} board active={phase >= 2} color={routeDisplayColor(b.no, b.color)} title={t('steps.board', { no: b.no, dir: dir(b) })} desc={t('steps.boardLeg', { n: b.stops, first: b.official.firstBus, last: b.official.lastBus, headway: b.official.headway })} meta={boardMeta(b, b.board.arsId)} />
+        <Step k={b.no} board active={phase >= 2} color={routeDisplayColor(b.no, b.color)} title={t('steps.board', { no: b.no, dir: dir(b) })} desc={t('steps.boardLeg', { n: b.stops, first: b.official.firstBus, last: b.official.lastBus, headway: interval(b) })} meta={boardMeta(b)} />
       </>)}
-      <Step k={t('steps.alight')} title={<>{last.alight.name}<span className={styles.mono}> {last.alight.arsId}</span></>} desc={b ? t('steps.alightDest') : t('steps.alightDesc', { n: a.stops, headway: a.official.headway })} />
+      <Step k={t('steps.alight')} title={<>{last.alight.name}<span className={styles.mono}> {last.alight.arsId}</span></>} desc={b ? t('steps.alightDest') : t('steps.alightDesc', { n: a.stops, headway: interval(a) })} />
     </>);
   }
 
@@ -119,7 +155,12 @@ export function ResultStage() {
     <section ref={ref} id="nb-result" className={`${styles.stage}${a ? '' : ` ${styles.idle}`}`} aria-live="polite" aria-label={t('title')}>
       <div className={`v2-wrap ${styles.stageWrap}`}>
         <div>
-          <div className={styles.resultHead}><h2>{title}</h2><span className={styles.resultMeta}>{t('meta', { time: r.at, snapshot: s.meta.stopsSnapshot, revisedOn: s.meta.scheduleRevisedOn })}</span></div>
+          <div className={styles.resultHead}><h2>{title}</h2><span className={styles.resultMeta}>{t('meta', { time: r.at, snapshot: s.model?.doc.meta.stopsSnapshot ?? s.meta.stopsSnapshot, revisedOn: s.meta.scheduleRevisedOn })}</span></div>
+          {uncertain.map(l => <p key={l.no} className={resultStyles.warning}>
+            {t(l.continuity === 'crosses-turnaround' ? 'turnaroundWarning' : 'directionWarning', { no: l.no })}
+          </p>)}
+          {a && <p className={resultStyles.preview}>{t('previewLabel')}</p>}
+          {previewAction && <p className={resultStyles.action}>{previewAction}</p>}
           <div className={styles.road}>
             <div className={`${styles.stopsign}${phase >= 2 ? ` ${styles.signSwap}` : ''}`} data-ars={signArs} aria-hidden="true" />
             <div className={styles.ground} aria-hidden="true" />
@@ -128,10 +169,10 @@ export function ResultStage() {
               : <BusSvg key={`${r.key}-idle`} no="N" color="#3FD3FF" label="" className={styles.busParked} />}
             {phaseLabel && <span className={styles.phase} aria-hidden="true">{phaseLabel}</span>}
           </div>
-          <p className={styles.note} style={{ marginTop: 10 }}>{t('busNote')}</p>
+          {a && <p className={styles.note} style={{ marginTop: 10 }}>{t('busNote')}</p>}
         </div>
         <div>
-          <div className={styles.resultHead}><h2>{t('howTitle')}</h2><Pill>{t('livePill')}</Pill></div>
+          <div className={styles.resultHead}><h2>{t(j.type === 'ambiguous' ? 'placesTitle' : uncertain.length ? 'previewSteps' : 'howTitle')}</h2><Pill>{t('livePill')}</Pill></div>
           <div className={styles.steps}>{steps}</div>
         </div>
       </div>

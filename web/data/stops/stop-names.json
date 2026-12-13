@@ -1896,6 +1896,14 @@
     "source": "OA-12830"
   },
   {
+    "stopId": "20235",
+    "officialId": "20-235",
+    "nameKoOfficial": "금양빌딩",
+    "nameEnOfficial": "Kumyang Building",
+    "matchStatus": "exact",
+    "source": "OA-12830"
+  },
+  {
     "stopId": "20241",
     "officialId": "20-241",
     "nameKoOfficial": "상도SH빌아파트상도팰리스후문",

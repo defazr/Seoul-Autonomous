@@ -41,7 +41,7 @@ export function FooterView({ locale, t }: { locale: string; t: (key: string) => 
           ))}
         </div>
         <div className={styles.footMeta}>
-          <p><b>{t('footer.sources')}</b>{t('footer.sourceStops')} <span className={styles.mono}>{NIGHT_META.stopsSource.snapshot}</span> · {t('footer.sourceSchedule')} <span className={styles.mono}>{NIGHT_META.scheduleSource.revisedOn}</span> · {t('footer.sourceAuto')} <span className={styles.mono}>{getLatestVerifiedDate()}</span> · {t('footer.sourceMap')}</p>
+          <p><b>{t('footer.sources')}</b>{t('footer.sourceStops')} <span className={styles.mono}>{NIGHT_META.stopsSource.snapshot}</span> · {t('footer.sourceSchedule')} <span className={styles.mono}>{NIGHT_META.scheduleSource.revisedOn}</span> · {ko ? 'N37·N75 첫차, N51 막차 확인' : 'N37/N75 first, N51 last checked'} <span className={styles.mono}>{NIGHT_META.originReview.checkedOn}</span> · {t('footer.sourceAuto')} <span className={styles.mono}>{getLatestVerifiedDate()}</span> · {t('footer.sourceMap')}</p>
           <p><b>{t('footer.report')}</b>{t('footer.reportText')} <a className={styles.footMail} href={`mailto:${CONTACT_MAIL}`}>{CONTACT_MAIL}</a></p>
         </div>
         <p className={styles.copy}>{t('footer.copyright')}</p>

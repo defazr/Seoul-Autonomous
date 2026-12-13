@@ -11,6 +11,7 @@ export function NightBusGuideEn() {
   return (
     <>
       <PageHero eyebrow="Seoul night bus" title={g.hero.h1} lead={g.hero.summary} crumbs={<Crumbs label="Breadcrumb" items={[{ href: '/', label: 'Home' }, { label: 'Night bus guide' }]} />}>
+        <Link href={g.mapCta.href} className={styles.directMap}>Open interactive map <span>· Korean labels →</span></Link>
         <p className={styles.asOf}>{g.hero.asOf}</p>
       </PageHero>
       <Section size="tight" ariaLabel={g.hero.h1}>
@@ -18,7 +19,7 @@ export function NightBusGuideEn() {
       <dl className={styles.quickFacts}>
         {g.quickFacts.map((f) => (
           <div key={f.label} className={styles.factCard}>
-            <dt className={styles.factLabel}>{f.label}</dt>
+            <dt className={styles.factLabel}> {f.label === 'Buses in service' ? 'Scheduled fleet' : f.label}</dt>
             <dd className={styles.factValue}>{f.value}</dd>
           </div>
         ))}

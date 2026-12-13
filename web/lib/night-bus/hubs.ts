@@ -2,7 +2,7 @@
  * R3a-E — 허브 페이지용 파생 계산 (서버). hubs.json 등록부 + core 로더.
  */
 import { getNightBus, getNightRoute, HUBS, routeColor, type Hub, type NightRoute } from './data';
-import { haversine } from './core.mjs';
+import { haversine, hubVisits } from './core.mjs';
 
 export type Platform = { arsId: string; name: string; lat: number; lon: number; lines: { no: string; toward: string; label: string }[] };
 export function getHub(slug: string): Hub | undefined { return HUBS.find((h) => h.slug === slug); }
@@ -10,14 +10,18 @@ function labelFor(route: NightRoute, idx: number) { return idx < route.turnaroun
 
 /** 정류소(ARS)별 정차 노선과 방면. 같은 ARS 를 같은 노선이 두 번 지나면 둘 다 적는다. */
 export function hubPlatforms(hub: Hub): Platform[] {
-  const nb = getNightBus(); const out: Platform[] = [];
-  for (const ars of hub.ars) {
-    const visits = nb.byArs.get(ars) ?? []; if (!visits.length) continue;
-    const first = nb.routeByNo.get(visits[0].routeNo)!.stops[visits[0].idx];
-    const lines = visits.filter((v) => hub.routes.includes(v.routeNo)).map((v) => { const r = nb.routeByNo.get(v.routeNo)!; const d = labelFor(r, v.idx); return { no: r.no, toward: d.toward, label: d.label }; });
-    lines.sort((a, b) => a.no.localeCompare(b.no));
-    out.push({ arsId: ars, name: first.nameKo, lat: first.lat, lon: first.lon, lines });
+  const nb = getNightBus();
+  const platforms = new Map<string, Platform>();
+  for (const v of hubVisits(nb,hub)) {
+    const route = nb.routeByNo.get(v.routeNo)!;
+    const stop = route.stops[v.idx];
+    const dir = labelFor(route, v.idx);
+    const platform: Platform = platforms.get(stop.arsId) ?? { arsId:stop.arsId, name:stop.nameKo, lat:stop.lat, lon:stop.lon, lines:[] };
+    platform.lines.push({ no:route.no, toward:dir.toward, label:dir.label });
+    platforms.set(stop.arsId, platform);
   }
+  const out = [...platforms.values()].sort((a,b) => a.arsId.localeCompare(b.arsId));
+  for (const p of out) p.lines.sort((a,b) => a.no.localeCompare(b.no));
   return out;
 }
 

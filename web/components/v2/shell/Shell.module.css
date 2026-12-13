@@ -26,7 +26,7 @@
 .nav + .actions { margin-left: 0; }
 
 /* lang */
-.lang { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--radius-pill); padding: 2px; }
+.lang { display: inline-flex; flex: none; white-space: nowrap; border: 1px solid var(--line-2); border-radius: var(--radius-pill); padding: 2px; }
 .langBtn { padding: 4px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; color: var(--fg-3); letter-spacing: 0.04em; font-family: var(--font-mono); }
 .langBtn:hover { color: var(--fg); }
 .langBtn[aria-pressed='true'] { background: var(--fg); color: var(--ink); }
@@ -54,8 +54,8 @@
 .sheetLink[aria-current='page'] { color: var(--accent); }
 .sheetLang { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--fg-3); }
 
-@media (min-width: 900px) { .tagline { display: inline; } }
-@media (max-width: 760px) {
+@media (min-width: 1040px) { .tagline { display: inline; } }
+@media (max-width: 880px) {
   .bar { gap: 10px; min-height: 52px; }
   .brand { font-size: 15px; }
   .nav { display: none; }

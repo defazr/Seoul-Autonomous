@@ -8,9 +8,9 @@
  * 수집기가 쓰기 전에 호출하는 것과 동일한 함수를 재사용한다.
  *
  * 통계 단위 혼용 금지:
- *   - 정류장 레코드 수(307)      : routes.json 의 stop 항목 총합
- *   - 고유 stopId 수(267)        : SSOT 레코드 수와 1:1
- *   - 고유 현재 한국어명 수(177) : 표시명 기준. 상태별 집계에 사용하지 않는다.
+ *   - 정류장 레코드 수(308)      : routes.json 의 stop 항목 총합
+ *   - 고유 stopId 수(268)        : SSOT 레코드 수와 1:1
+ *   - 고유 현재 한국어명 수(178) : 표시명 기준. 상태별 집계에 사용하지 않는다.
  */
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -63,8 +63,8 @@ console.log('\n=== stopId 기준 상태별 ===');
 const byStatus = summarize(records);
 for (const [k, v] of Object.entries(byStatus).sort()) console.log(`  ${k.padEnd(18)} ${v}`);
 
-const matchedCount = records.filter((r) => r.matchStatus !== 'unmatched').length;
-console.log(`\n  API matched ${matchedCount} / unmatched ${byStatus.unmatched ?? 0} / 검토 로그 ${reviews.length}건`);
+const matchedCount = records.filter((r) => r.stopId !== meta.workbookStop?.stopId && r.matchStatus !== 'unmatched').length;
+console.log(`\n  OA-12830 엑셀 1 / API matched ${matchedCount} / unmatched ${byStatus.unmatched ?? 0} / 검토 로그 ${reviews.length}건`);
 console.log(`  generationId ${meta.generationId} / stopNames ${meta.artifacts?.stopNamesSha256?.slice(0, 12)}… / reviews ${meta.artifacts?.reviewsSha256?.slice(0, 12)}…`);
 
 if (errors.length > 0) {

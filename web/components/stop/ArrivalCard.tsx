@@ -132,7 +132,7 @@ export function ArrivalCard({ stopId, ssotOrder, routeNames, headingLevel = 2 }:
 
   if (!payload) return null;
 
-  const visible = sortArrivals(payload.items.filter(isDisplayable), ssotOrder);
+  const visible = sortArrivals(payload.items.filter(item => isDisplayable(item) && ssotOrder.includes(item.routeId)), ssotOrder);
 
   // C. 숨김 — 정상 응답이지만 표시할 상태가 없다. 정적 운행 안내가 그 역할을 대신한다.
   if (visible.length === 0) return null;

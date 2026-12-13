@@ -9,6 +9,7 @@ import { routing } from '../../../../i18n/routing';
 import { StopsList } from '../../../../components/route-detail/StopsList';
 import { getOfficialStopNameEn } from '../../../../lib/stops';
 import { getApprovedStopPath } from '../../../../lib/stop-pages';
+import { isHistoricalRoute, needsServiceCheck } from '../../../../lib/v2/map-links';
 import { MapLinkButton } from '../../../../components/route-detail/MapLinkButton';
 import { Pill } from '../../../../components/v2/ui/Pill';
 import { Link } from '../../../../i18n/navigation';
@@ -52,7 +53,7 @@ export async function generateMetadata({
     locale,
     path: `/routes/${id}`,
     title: t('routeDetailTitle', { name }),
-    description: t('routeDetailDescription', { name }),
+    description: isHistoricalRoute(id) ? (locale === 'ko' ? name + '의 이전 운행 기록입니다. 현재 운행 여부는 확인되지 않았습니다.' : name + ' past route information. Current service is unconfirmed.') : t('routeDetailDescription', { name }),
   });
 }
 
@@ -101,6 +102,17 @@ export default async function RouteDetailPage({
   const subName = isKo ? route.displayName : route.displayNameKo;
   const stops = route.stops || [];
 
+  const serviceEnd = route.serviceEnd ?? route.lastBus;
+  const stopCount = route.id === 'cheonggye-a01' ? new Set(stops.map(s => s.stopId)).size : stops.length;
+  const cityNotice = route.verifiedBy === 'seoul_city_notice';
+  const historical = isHistoricalRoute(route.id);
+  const review = route.originReview;
+  const hoursLabel = review || route.id === 'simya-a21';
+  const reviewLabel = isKo ? '기점 막차·금양빌딩 확인' : 'Last departure and Kumyang Building checked';
+  const checked = formatDate(review?.checkedOn ?? route.lastChecked, isKo);
+  const reviewText = isKo
+    ? '서울시 노선기본정보와 정류소 순서를 TOPIS와 대조했습니다. 배차 간격은 공식 자료마다 달라 승차 전에 확인이 필요합니다.'
+    : 'Seoul route and stop records were checked against TOPIS. Published intervals differ. Check the stop display before boarding.';
   const contextMap = isKo ? routeContextKo : routeContextEn;
   const context = contextMap[route.id as VerifiedRouteId];
   if (!context) {
@@ -170,7 +182,7 @@ export default async function RouteDetailPage({
   for (const visit of graphRoute?.visits ?? []) {
     if (otherRoutesByStopId.has(visit.stopId)) continue;
     const stopNode = transitGraph.stopsById.get(visit.stopId);
-    const otherIds = [...(stopNode?.routeIds ?? [])].filter((rid) => rid !== route.id);
+    const otherIds = [...(stopNode?.routeIds ?? [])].filter((rid) => !historical && !isHistoricalRoute(rid) && rid !== route.id);
     if (otherIds.length === 0) continue;
     otherRoutesByStopId.set(
       visit.stopId,
@@ -214,7 +226,7 @@ export default async function RouteDetailPage({
     const stopDetailHref = getApprovedStopPath(stop.stopId);
     if (isKo) {
       return {
-        seq: stop.seq,
+        seq: stop.seq, ars: stop.stopId,
         displayName: stop.nameKo,
         isTurnaround: stop.isTurnaround,
         ...(otherRoutes ? { otherRoutes } : {}),
@@ -223,7 +235,7 @@ export default async function RouteDetailPage({
     }
     const officialNameEn = getOfficialStopNameEn(stop.stopId);
     return {
-      seq: stop.seq,
+      seq: stop.seq, ars: stop.stopId,
       displayName: officialNameEn ?? stop.nameKo,
       secondaryName: officialNameEn ? stop.nameKo : undefined,
       isTurnaround: stop.isTurnaround,
@@ -267,7 +279,7 @@ export default async function RouteDetailPage({
 
   // FAQ q4: 가시 <dl> 만 조건부. FAQPage JSON-LD 는 만들지 않는다.
   const operationalScopeAnswer = showTemporaryFree
-    ? t('routeDetail.aeo.a4TemporaryFree')
+    ? t(fareValue?.kind === 'temporary_free' && fareValue.tagScope === 'boarding' ? 'routeDetail.aeo.a4Boarding' : 'routeDetail.aeo.a4TemporaryFree')
     : needsFareReverification
       ? t('routeDetail.aeo.a4Reverification')
       : t('routeDetail.aeo.a4scope');
@@ -288,10 +300,17 @@ export default async function RouteDetailPage({
       />
       <PageHero eyebrow={`${route.displayName.toUpperCase()} · ${tp('routeDetail.eyebrow')}`} title={name} lead={subName} crumbs={<Crumbs label={tp('crumbs')} items={[{ href: '/', label: t('shell.nav.home') }, { href: '/routes', label: t('routes.title') }, { label: name }]} />}>
         <div className={styles.heroMeta}>
-          <Pill tone="accent" dot on>{t(`status.${statusKey}`)}</Pill>
-          <span className={styles.checkedDate}>{`${t('routeDetail.info.verified')} ${formatDate(route.lastChecked, isKo)}`}</span>
+          <Pill tone="accent" dot on={!needsServiceCheck(route.id)}>{review ? (isKo ? '배차 확인 필요' : 'Check interval') : needsServiceCheck(route.id) ? (isKo ? '운행 재확인 필요' : 'Check service first') : t(`status.${statusKey}`)}</Pill>
+          <span className={styles.checkedDate}>{`${review ? reviewLabel : t('routeDetail.info.verified')} ${checked}`}</span>
         </div>
-        <p className={styles.disclaimer}>{t('routeDetail.disclaimer')}</p>
+        {!historical && <p className={styles.disclaimer}>{review ? reviewText : t(cityNotice ? 'routeDetail.noticeDisclaimer' : 'routeDetail.disclaimer')}</p>}
+        {needsServiceCheck(route.id) && <p className={styles.disclaimer}>
+          {route.id === 'simya-a21'
+            ? (isKo ? '심야A21은 현재 운행 여부를 확인 중입니다. 기존 시간표의 기점 막차는 03시 40분입니다. 상암A21과 구분하세요.' : 'Current service is unconfirmed. 03:40 is the listed last departure from the origin. Check for 심야A21, not 상암A21.')
+            : route.id === 'dongjak-a01'
+              ? (isKo ? '기점 막차는 숭실대중문앞(20170)에서 출발합니다. 금양빌딩에 도착하는 시간과 다릅니다.' : 'The last departure is from stop 20170. It does not indicate the arrival time at Kumyang Building.')
+              : (isKo ? '서울시 11월 노선 목록에서 확인되지 않았습니다. 아래는 이전 안내입니다. 운행 여부를 먼저 확인하세요.' : 'Missing from the November city route list. The information below is historical. Confirm service before travelling.')}
+        </p>}
       </PageHero>
       <div className="v2-wrap v2-body">
       {/* Route context */}
@@ -299,13 +318,13 @@ export default async function RouteDetailPage({
         className={styles.contextSection}
         aria-labelledby="route-context-title"
       >
-        <h2 id="route-context-title">{t('routeDetail.context.title')}</h2>
+        <h2 id="route-context-title">{historical ? (isKo ? '이전 운행 기록 · 현재 운행 미확인' : 'Past route · Current service unconfirmed') : t('routeDetail.context.title')}</h2>
         <p className={styles.contextBody}>{context.overview}</p>
 
         <h3 className={styles.contextSubTitle}>
           {t('routeDetail.context.patternTitle')}
         </h3>
-        <p className={styles.contextBody}>{context.routePattern}</p>
+        <p className={styles.contextBody}>{context.routePattern.split(/(\b\d{1,2}:\d{2})/g).map((part, i) => i % 2 ? <span className={styles.clock} key={i}>{part}</span> : part)}</p>
 
         <h3 className={styles.contextSubTitle}>
           {t('routeDetail.context.factsTitle')}
@@ -333,10 +352,10 @@ export default async function RouteDetailPage({
           </div>
           <div className={styles.factRow}>
             <dt className={styles.factLabel}>
-              {t('routeDetail.context.serviceHours')}
+              {hoursLabel ? (isKo ? '기점 출발 기준' : 'Departures from origin') : t('routeDetail.context.serviceHours')}
             </dt>
             <dd className={styles.factValue}>
-              {formatHours(route.firstBus, route.lastBus)}
+              {formatHours(route.firstBus, serviceEnd)}
             </dd>
           </div>
         </dl>
@@ -353,9 +372,9 @@ export default async function RouteDetailPage({
         </ul>
 
         <h3 className={styles.contextSubTitle}>
-          {t('routeDetail.context.useCaseTitle')}
+          {historical ? (isKo ? '탑승 전 확인' : 'Before you travel') : t('routeDetail.context.useCaseTitle')}
         </h3>
-        <p className={styles.contextBody}>{context.useCase}</p>
+        <p className={styles.contextBody}>{historical ? (isKo ? '아래 시간표와 정류장 순서는 이전 기록입니다. 현재 운행 정보는 서울 TOPIS에서 확인하세요.' : 'Times and stops below are historical. Check with Seoul TOPIS before travelling.') : context.useCase}</p>
       </section>
 
       {/* 2-column layout */}
@@ -365,12 +384,12 @@ export default async function RouteDetailPage({
           {stops.length > 0 && (
             <div className={styles.stopsCard}>
               <div className={styles.sectionTitle}>
-                {t('routeDetail.stopsSection')} ({stops.length})
+                {t('routeDetail.stopsSection')} ({stopCount})
               </div>
               <StopsList
                   stops={displayStops}
                   expandLabel={t('routeDetail.expandStops', {
-                    count: stops.length,
+                    count: stopCount,
                   })}
                   collapseLabel={t('routeDetail.collapseStops')}
                   stopDetailLabel={t('routeDetail.stops.stopDetailLink')}
@@ -391,10 +410,10 @@ export default async function RouteDetailPage({
             <div className={styles.sidebarCard}>
               <div className={styles.metaList}>
                 {[
-                  { label: t('routeDetail.info.hours'), value: formatHours(route.firstBus, route.lastBus) },
+                  { label: hoursLabel ? (isKo ? '기점 출발 기준' : 'Departures from origin') : t('routeDetail.info.hours'), value: formatHours(route.firstBus, serviceEnd) },
                   ...(route.daysOfOperation !== 'Unknown' ? [{ label: t('routeDetail.info.days'), value: formatDays(route.daysOfOperation, t) }] : []),
-                  { label: t('routeDetail.info.stops'), value: t('routeDetail.stopsCount', { count: stops.length }) },
-                  { label: t('routeDetail.info.verified'), value: formatDate(route.lastChecked, isKo) },
+                  { label: t('routeDetail.info.stops'), value: t('routeDetail.stopsCount', { count: stopCount }) },
+                  { label: review ? reviewLabel : t('routeDetail.info.verified'), value: checked },
                 ].map((item, i, arr) => (
                   <div key={i} className={`${styles.metaRow}${i < arr.length - 1 ? ` ${styles.metaRowBorder}` : ''}`}>
                     <span className={styles.metaLabel}>{item.label}</span>
@@ -414,7 +433,7 @@ export default async function RouteDetailPage({
                         {t('routeDetail.operational.temporaryFree')}
                         {fareValue?.kind === 'temporary_free' && fareValue.cardTagRequired && (
                           <span className={styles.opsNote}>
-                            {t('routeDetail.operational.cardTagRequired')}
+                            {t(fareValue.tagScope === 'boarding' ? 'routeDetail.operational.boardingTag' : 'routeDetail.operational.cardTagRequired')}
                           </span>
                         )}
                       </dd>
@@ -452,10 +471,11 @@ export default async function RouteDetailPage({
                 </p>
               )}
 
-              <MapLinkButton
+              {historical ? <a className={styles.opsSourceLink} href="https://m.topis.seoul.go.kr/" rel="noopener noreferrer" target="_blank">{isKo ? '서울 TOPIS에서 운행 확인' : 'Check service on Seoul TOPIS'}</a> : <MapLinkButton
                 displayNameKo={route.displayNameKo}
-                label={t('routeDetail.openInKakaoMap')}
-              />
+                id={route.id} ko={isKo}
+                first={firstStop.stopId} turn={turnaroundStop.stopId} last={lastStop.stopId}
+              />}
             </div>
 
             <Link href="/routes" className={styles.allRoutesLink}>
@@ -466,7 +486,7 @@ export default async function RouteDetailPage({
       </div>
 
       {/* AEO FAQ section */}
-      <div className={styles.aeoSection}>
+      {!historical && <div className={styles.aeoSection}>
         <h2 className={styles.aeoTitle}>{t('routeDetail.aeo.sectionTitle')}</h2>
         <dl className={styles.aeoList}>
           <div className={styles.aeoItem}>
@@ -476,8 +496,14 @@ export default async function RouteDetailPage({
           <div className={styles.aeoItem}>
             <dt className={styles.aeoQ}>{t('routeDetail.aeo.q2')}</dt>
             <dd className={styles.aeoA}>
-              {route.firstBus === route.lastBus
+              {review
+                ? (isKo ? '기점 20170에서 첫차 ' + route.firstBus + ', 막차 ' + route.lastBus + '에 출발합니다.' : 'Departures from stop 20170 run from ' + route.firstBus + ' to ' + route.lastBus + '.')
+                : route.serviceEnd
+                ? t('routeDetail.aeo.a2End', { first: route.firstBus, last: route.lastBus, end: route.serviceEnd })
+                : route.firstBus === route.lastBus
                 ? t('routeDetail.aeo.a2Single', { firstBus: route.firstBus })
+                : route.id === 'simya-a21'
+                ? (isKo ? '기점 출발 기준 첫차 23:00, 막차 03:40입니다. 현재 운행 여부를 확인하세요.' : 'Listed departures from the origin run from 23:00 to 03:40. Confirm current service first.')
                 : t('routeDetail.aeo.a2', { firstBus: route.firstBus, lastBus: route.lastBus })}
             </dd>
           </div>
@@ -487,7 +513,7 @@ export default async function RouteDetailPage({
             <dd className={styles.aeoA}>
               {route.daysOfOperation !== 'Unknown' && t('routeDetail.aeo.a3days', { days: formatDays(route.daysOfOperation, t) })}
               {route.daysOfOperation !== 'Unknown' && route.headway !== 'Unknown' && ' '}
-              {route.headway !== 'Unknown'
+              {review ? (isKo ? '배차 간격은 승차 전에 확인하세요.' : 'Check the interval before boarding.') : route.headway !== 'Unknown'
                 ? t('routeDetail.aeo.a3headway', { headway: route.headway })
                 : null}
             </dd>
@@ -514,17 +540,17 @@ export default async function RouteDetailPage({
           <div className={styles.aeoItem}>
             <dt className={styles.aeoQ}>{t('routeDetail.aeo.q7')}</dt>
             <dd className={styles.aeoA}>
-              {t('routeDetail.aeo.a7', { date: formatDate(route.lastChecked, isKo) })}
+              {review ? reviewLabel + ' · ' + checked : t(cityNotice ? 'routeDetail.aeo.a7Notice' : 'routeDetail.aeo.a7', { date: formatDate(route.lastChecked, isKo) })}
             </dd>
           </div>
         </dl>
-      </div>
+      </div>}
 
       {/* A21 → 심야버스 전체 노선도 CTA (ko만) */}
       {route.id === 'simya-a21' && locale === 'ko' && (
         <div className={styles.nightBusCta}>
           <p className={styles.nightBusCtaText}>
-            A21과 올빼미버스 환승 지점을 함께 보려면 서울 심야버스 전체 노선도를 확인하세요.
+            오늘 이용할 올빼미버스 경로를 전체 노선도에서 찾아보세요.
           </p>
           <Link href="/night-bus-map" className={styles.nightBusCtaLink}>
             서울 심야버스 전체 노선도 보기 →

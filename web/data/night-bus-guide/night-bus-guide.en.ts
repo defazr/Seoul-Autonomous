@@ -14,18 +14,18 @@ export const nightBusGuideEn = {
     h1: 'Seoul Night Bus (Owl Bus) Guide',
     summary:
       "Seoul's Owl Bus is the city's late-night N-bus network. This guide lists all 14 routes with their start and end points, the card fare, operating hours, and tips for using the Korean interactive route map.",
-    asOf: 'Route and fare information as of March 20, 2026 (Seoul Metropolitan Government).',
+    asOf: 'Seoul timetable and fares dated March 20, 2026. Three origin departure times checked against Seoul route data and TOPIS on December 13, 2026.',
   },
   quickFacts: [
     { label: 'Routes', value: '14' },
     { label: 'Buses in service', value: '140' },
-    { label: 'Operating hours', value: '23:00–06:00 (first buses 23:10–00:00, last buses 03:10–04:10 by route)' },
+    { label: 'Operating hours', value: '23:00–06:00 (first buses 23:00–00:00, last buses 03:10–04:10 by route)' },
     { label: 'Card fare', value: 'KRW 2,500' },
   ],
   sections: {
     what: {
       title: 'What the Owl Bus is',
-      body: "The Owl Bus is Seoul's late-night bus network. As of March 20, 2026, 14 routes and 140 buses operate in the 23:00–06:00 window; depending on the route, the first bus leaves its terminal between 23:10 and 00:00 and the last between 03:10 and 04:10.",
+      body: "The Owl Bus is Seoul's late-night bus network. First departures from the origin range from 23:00 to midnight. Last departures range from 03:10 to 04:10. N37 starts at 23:50 and N75 at 23:00. The last N51 leaves at 03:35. Times at intermediate stops differ.",
     },
     when: {
       title: 'When this guide helps',

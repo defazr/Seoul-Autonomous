@@ -19,10 +19,13 @@
       "robotaxi": "Robotaxi"
     },
     "section": {
-      "verified": "Routes with checked stops & listed times",
+      "verified": "Autonomous bus routes",
       "robotaxi": "Robotaxi services"
     },
     "groups": {
+      "nextDay": "{time} the next day",
+      "lateBusMeta": "{count} bus routes · Check each timetable",
+      "taxiServices": "{count} on-demand {count, plural, one {service} other {services}}",
       "earlyMorningTitle": "Early morning routes",
       "lateNightTitle": "Late-night routes",
       "meta": "{count} routes · {range}"
@@ -72,6 +75,7 @@
       "outbound": "{from} → {to}",
       "inbound": "{from} → {to}"
     },
+    "noticeDisclaimer": "Based on the Seoul Metropolitan Government evening service notice. Check for updates before riding.",
     "disclaimer": "Source: Seoul Metropolitan Government route information as shown in Kakao Map, checked manually. Confirm with official notices before riding.",
     "context": {
       "title": "About this route",
@@ -93,27 +97,31 @@
       "a1DistinctTerminal": "Board at {first}. The turnaround stop is {turnaround}, and the final stop is {last}.",
       "q2": "When does this route operate?",
       "a2": "Service runs from {firstBus} to {lastBus}.",
+      "a2End": "Departures from the starting stop run from {first} to {last}. The final run ends at {end}.",
       "a2Single": "The checked departure time is {firstBus}. Check the latest service information before travel.",
       "q3": "What days does it run, and how often?",
       "a3days": "Operating days: {days}.",
       "a3headway": "Headway: {headway}.",
-      "a3unknown": "Headway has not been confirmed. Check Kakao Map before riding.",
+      "a3unknown": "The interval is unconfirmed. Check the stop display before boarding.",
       "q4": "What information has been checked on this page?",
       "a4scope": "The route endpoints, stop list and displayed operating times have been checked. Fare, operator, reservation and app requirements are not presented as confirmed until they are separately verified.",
       "a4TemporaryFree": "The currently confirmed fare is temporarily free, and a transit card must be tapped when boarding and alighting. Reservation and app requirements are not shown until officially confirmed.",
+      "a4Boarding": "Travel is free for now. Tap a transit card when boarding.",
       "a4Reverification": "Check the fare in the official notice before riding. The fare may have changed since this page's check date, so no amount is shown.",
       "q5": "Is real-time arrival info available?",
-      "a5": "This site does not provide real-time arrival information. Check Kakao Map for the latest status.",
+      "a5": "This route page has no live arrivals. Selected stop and hub pages offer lookups by stop number.",
       "q6": "What should I check before riding?",
-      "a6": "Confirm the schedule, stop locations, and service status through Kakao Map or official operator sources before boarding.",
+      "a6": "Check current service, the stop number and direction with the operator or on the stop display.",
       "a6link": "See our full guide: How to ride →",
       "q7": "When was this information last checked?",
+      "a7Notice": "The listed times and stop IDs were checked against the Seoul Metropolitan Government service notice on {date}.",
       "a7": "Stops and listed times were checked on {date} against Kakao Map data provided by the Seoul Metropolitan Government."
     },
     "operational": {
       "fare": "Fare",
       "operator": "Built and operated by",
       "temporaryFree": "Temporarily free",
+      "boardingTag": "Tap a transit card when boarding",
       "cardTagRequired": "Tap a transit card when boarding and alighting",
       "sourcePrefix": "Official source",
       "fareReverification": "Check the fare in the official notice before riding. The fare may have changed since this page's check date, so no amount is shown."
@@ -207,7 +215,7 @@
       },
       "s3": {
         "title": "Check first and last buses",
-        "desc": "Depending on the route, the first bus leaves its terminal between 23:10 and 00:00 and the last between 03:10 and 04:10. Route pages and the home status line show whether a route is in service now."
+        "desc": "Depending on the route, the first bus leaves its terminal between 23:00 and 00:00 and the last between 03:10 and 04:10. The timetable is a guide. Check actual arrivals before boarding."
       },
       "s4": {
         "title": "Tap your card and transfer",
@@ -233,6 +241,18 @@
         "license": "KOGL Type 1 — attribution; commercial use and modification allowed. Kept as an unmodified copy of the original figures.",
         "asOf": "{date} snapshot"
       },
+      "originTimes": {
+        "field": "First departures for N37 and N75, last departures for N51 and Dongjak A01",
+        "source": "Seoul bus route data dated 2026-11-02",
+        "license": "Origin departures checked with Seoul TOPIS. Times at other stops and the end of service differ.",
+        "asOf": "Checked {date}"
+      },
+      "dongjakStop": {
+        "field": "Dongjak A01 at Kumyang Building (20235)",
+        "source": "Seoul bus stops by route dated 2026-11-02",
+        "license": "KOGL Type 1. Stop number and sequence toward Soongsil University.",
+        "asOf": "Checked {date}"
+      },
       "schedule": {
         "field": "Owl Bus timetable (first and last bus, headway, fleet, distance)",
         "source": "Seoul Metropolitan Government notice on late-night (Owl) bus service",
@@ -252,16 +272,22 @@
         "asOf": "{date} snapshot"
       },
       "auto": {
-        "field": "Autonomous routes (Simya A21, early-morning A routes, robotaxi): stops and listed times",
+        "field": "Stops and listed times for fixed autonomous routes checked in Kakao Map",
         "source": "Seoul-provided route information as shown in Kakao Map — checked manually",
         "license": "Facts only. No map-service logos or screenshots are used.",
         "asOf": "last checked {date}"
+      },
+      "cheonggye": {
+        "field": "Cheonggye A01 evening timetable, stop IDs and fare",
+        "source": "Seoul Metropolitan Government evening service notice for Cheonggye A01",
+        "license": "Timetable facts and stop IDs are cited.",
+        "asOf": "notice checked {date}"
       },
       "stopNames": {
         "field": "English stop names",
         "source": "Seoul Metropolitan Government multilingual bus stop name list",
         "license": "KOGL Type 1 — only stop IDs and English names are extracted; names are shown exactly as published, original spelling included",
-        "asOf": "as of 2025-03-14"
+        "asOf": "API data as of 2025-03-14. Kumyang Building (20235) checked against the September 2026 workbook on 2026-12-13."
       },
       "fare": {
         "field": "Owl Bus fare",
@@ -285,7 +311,7 @@
     "verification": {
       "sectionTitle": "How we verify",
       "item1": "Owl Bus stops and timetables are copied unchanged from official Seoul data; derived values (directions, hubs, map station mapping) are computed by scripts and used only after passing the validator",
-      "item2": "Autonomous-route stops and listed times are checked manually against Seoul Metropolitan Government information shown in Kakao Map",
+      "item2": "Each fixed autonomous route has a recorded source. The evening timetable, stop IDs and fare for Cheonggye A01 were checked against the city notice.",
       "item3": "Night-bus fares and transfer guidance are based on official Seoul notices",
       "item4": "Arrival information appears only for hub platforms where it is actually fetched, with the time of the query",
       "item5": "Always confirm with the map links or official sources before riding"
@@ -322,10 +348,11 @@
     "how": {
       "title": "How it is built",
       "item1": "Owl Bus stops, stop order, coordinates and stop numbers (ARS): the Seoul Open Data Plaza bus-route stop dataset ({stops} snapshot), used as is.",
-      "item2": "Owl Bus timetable (first and last bus, headway, fleet, distance): only the factual figures from the Seoul Metropolitan Government notice revised {schedule}.",
+      "item2": "Owl Bus timetable (first and last bus, headway, fleet, distance): Seoul timetable revised {schedule}. The first N37 and N75 departures and the last N51 departure were checked against Seoul route data and TOPIS on 2026-12-13.",
       "item3": "Route map: a schematic drawn by the operator from the Seoul data. Station positions are area markers; use the map links for the exact stop.",
       "item4": "16 transfer hubs: stop groups (same name, within 400 m) where three or more Owl Bus routes meet.",
-      "item5": "Autonomous routes (Simya A21, early-morning A routes, robotaxi): Seoul-provided information shown in Kakao Map, checked manually, with the check date ({auto}).",
+      "item5": "The latest check of fixed autonomous routes using Seoul City information shown in Kakao Map was on {auto}.",
+      "cheonggyeNotice": "Seoul City notice for the Cheonggye A01 evening timetable, stop IDs and fare (checked {date})",
       "item6": "What it does not do: no real-time-looking wording, no guessed values, no map-app logos.",
       "link": "See sources, licenses and dates by field"
     },
@@ -426,19 +453,19 @@
         "stops": "Stops · order · departure time",
         "stopsText": "Seoul route data shown on Kakao Map · checked {date}",
         "owl": "Owl bus stops · timetable",
-        "owlText": "Seoul Open Data Plaza bus route stop dataset {snapshot} · Seoul owl bus timetable {revisedOn}",
+        "owlText": "Seoul Open Data Plaza bus route stop dataset {snapshot} · Seoul base timetable {revisedOn} · N37/N75 first and N51 last departures checked with TOPIS on 2026-12-13",
         "report": "Spotted something wrong? Let us know"
       }
     },
     "lateNight": {
       "title": "Seoul late-night autonomous bus and robotaxi",
-      "description": "Seoul's two late-night autonomous services after 22:00 — the Simya A21 bus and the Gangnam robotaxi: hours, departures, fares, how to call and how to choose.",
+      "description": "Check Cheonggye A01 night service and how to request a Gangnam robotaxi. Confirm that Simya A21 is running before you travel.",
       "intro": "This page covers two autonomous services in Seoul after 22:00: the {bus} bus on a fixed route, and the {taxi}, called within a set zone.",
-      "introFallback": "These autonomous services operate late at night after 10:00 PM. Check Kakao Map for the latest schedule before riding.",
+      "introFallback": "Check Cheonggye A01 night service and how to request a Gangnam robotaxi. Confirm that Simya A21 is running before you travel.",
       "a21": {
         "title": "Simya A21 — Dongdaemun Station to Hapjeong Station",
         "route": "Simya A21 starts at Dongdaemun Station, runs through Jongno, Gwanghwamun, Seodaemun, Sinchon and the Hongik University area to Hapjeong Station, then returns. It has {stops} stops.",
-        "departures": "Worked out from the listed hours ({first}–{last}) and the {headway}-minute interval, it leaves the starting stop {n} times a night: {list}.",
+        "departures": "Worked out from the listed hours ({first}–{last}) and the {headway}-minute interval, the estimated {n} origin departures are {list}. Confirm current service before travelling.",
         "weekday": "It is listed as a weekday service.",
         "owlAll": "All {stops} stops share their stop number with owl night buses ({owlN} owl routes). With only {n} departures a night, check the owl routes at the same stop as well.",
         "owlSome": "{shared} of its {stops} stops share their stop number with owl night buses ({owlN} owl routes). Check the owl routes at the same stop as well.",
@@ -454,7 +481,7 @@
       },
       "choose": {
         "title": "How to choose",
-        "a21": "If your destination is on the Simya A21 line (Dongdaemun – Jongno – Gwanghwamun – Sinchon – Hapjeong), see whether one of its departures ({list}) fits, and check owl buses at the same stop.",
+        "a21": "The old schedule suggests departures at {list}. Confirm that Simya A21 is running and check the Owl Bus alternatives.",
         "taxi": "If both your start and destination are inside the Gangnam pilot zone, that is the robotaxi's service range on weekdays, {start}–{end}.",
         "owl": "For other night trips, check the {owlCount} owl bus routes too: pick your start and end stops in the home route finder or on the route map.",
         "days": "Both Simya A21 and the robotaxi are listed as weekday services."
@@ -462,11 +489,14 @@
       "sources": {
         "title": "Sources for this page",
         "a21": "Simya A21 stops · order · times",
+        "cheonggye": "Cheonggye A01 timetable, stops and fare",
+        "cheonggyeNotice": "Seoul City evening service notice (checked {date})",
+        "checkBeforeRiding": "Check the latest notice for your route or service before boarding.",
         "a21Text": "Seoul route data shown on Kakao Map · checked {date}",
         "taxiHours": "Robotaxi hours · fleet",
         "taxiFare": "Robotaxi fares · how to call",
         "owl": "Owl bus stops · timetable",
-        "owlText": "Seoul Open Data Plaza bus route stop dataset {snapshot} · Seoul owl bus timetable {revisedOn}",
+        "owlText": "Seoul Open Data Plaza bus route stop dataset {snapshot} · Seoul base timetable {revisedOn} · N37/N75 first and N51 last departures checked with TOPIS on 2026-12-13",
         "report": "Spotted something wrong? Let us know"
       }
     }
@@ -527,9 +557,9 @@
     "dirTitle": "Direction and stops",
     "dirNote": "Stops with the same name sit on both sides of the road. Pick a direction, then match the 5-digit stop number with the one on the stop pole.",
     "dirStops": "{n} stops toward {toward}",
-    "stopTap": "Tap a stop name to open it in Kakao Map or Naver Map.",
+    "stopTap": "Tap a stop for a Kakao Map pin. In the Naver Map app, search by number and compare the area, name and direction.",
     "meets": "Also served by",
-    "hubLink": "Hub",
+    "hubLink": "Boarding guide",
     "turnaround": "Turnaround",
     "boardTitle": "Where to board",
     "boardText": "To go toward {toward}, board at a stop listed below with that stop number. First stop {first}, last stop {last}.",
@@ -539,11 +569,11 @@
     "faqTitle": "{no} FAQ",
     "faq": {
       "q1": "When does {no} run?",
-      "a1": "Per the Seoul timetable ({asOf}): first bus {first}, last bus {last}, headway {headway}. Times are at the terminals; mid-route stops are later.",
+      "a1": "The Seoul timetable ({asOf}) lists the first departure at {first}, the last at {last} and an interval of {headway}. Times at your stop will differ.",
       "q2": "What is the fare?",
       "a2": "KRW 2,500 with a transit card (all Seoul owl buses). Late-night transfers are valid for 60 minutes.",
       "q3": "How long if I miss one?",
-      "a3": "The headway is {headway}. Near the last bus there may be no next bus, so check the last-bus time.",
+      "a3": "The scheduled interval is {headway}. Actual waits vary. Check whether another bus is due.",
       "q4": "Where is the stop number?",
       "a4": "A 5-digit number on the stop pole and display. The same number appears in the stop list here, so you can match the direction."
     },
@@ -625,7 +655,7 @@
       "sources": "Sources",
       "sourceStops": "Stops Seoul Open Data Plaza",
       "sourceSchedule": "Timetable Seoul Metropolitan Government",
-      "sourceAuto": "Autonomous routes checked",
+      "sourceAuto": "Latest fixed autonomous route check",
       "sourceMap": "route map drawn in-house",
       "report": "Report",
       "reportText": "Spotted something wrong? Let us know:",
@@ -635,41 +665,52 @@
   },
   "nightHome": {
     "status": {
-      "init": "Timetable window",
-      "running": "<b>{n}/{total}</b> routes in their timetable window",
+      "init": "Owl Bus timetable",
+      "running": "<b>{n}/{total}</b> Owl Bus routes in their timetable window",
       "before": "Before service · first bus <b>{first}</b> ({no}) in <b>{h}h {m}m</b>",
       "beforeSoon": "Before service · first bus <b>{first}</b> ({no}) in <b>{m}m</b>",
       "basis": "as of <b>{time}</b> KST",
-      "pinned": "pinned time"
+      "pinned": "pinned time",
+      "checkTimes": "Confirm first and last departures by route",
+      "checkService": "Check Simya A21 service separately",
+      "inclA21": "{n} routes including Simya A21",
+      "withoutA21": "Simya A21 is outside its timetable window"
     },
     "hero": {
       "aria": "Seoul night bus map and route finder",
-      "headline": "11 pm.\nSeoul moves on {n} Owl Bus routes.",
-      "capInit": "After dark, only routes in service light up.",
+      "headline": "Seoul night bus map",
+      "capInit": "Routes light up during scheduled hours.",
       "capOn": "{n} lit routes are in their timetable window right now.",
-      "capOff": "Service has not started yet. After dark, only routes in service light up.",
-      "mapLink": "See the full Owl Bus route map",
-      "mapAria": "Seoul Owl Bus route map (background)"
+      "capOff": "Outside scheduled hours. Routes light up during scheduled hours.",
+      "mapLink": "Open map (KO)",
+      "mapAria": "Seoul Owl Bus and Simya A21 route map",
+      "coverage": "14 Owl Bus routes · Simya A21 archive",
+      "credit": "Map by Pogreen"
     },
     "ask": {
-      "title": "Where do you want to go?",
-      "sub": "Direct and one-transfer trips across {routes} Owl Bus routes and {stops} stops. Stop names are in Korean.",
+      "title": "Find a night bus",
+      "sub": "Search {routes} Owl Bus routes by stop name or a supported English place name.",
       "from": "From",
       "to": "To",
-      "fromPlaceholder": "Stop or station name (Korean)",
-      "toPlaceholder": "e.g. 강남역, 사당역, 광장시장",
+      "fromPlaceholder": "e.g. Hongdae",
+      "toPlaceholder": "e.g. Gangnam",
       "useLocation": "My location",
       "locating": "Locating…",
       "go": "Find a route",
-      "note": "Location is requested only when you tap “My location”. The nearest stop and the route are computed on your device.",
+      "note": "Tap “My location” to find the nearest stop on your device.",
       "locDenied": "Could not get your location. Type a stop name instead.",
       "locUnsupported": "This browser does not support location.",
-      "locFound": "Nearest stop {name} · about {m} m",
-      "examples": "Try",
+      "locFound": "Nearest stop {name} · about {m} m in a straight line",
+      "examples": "Try a route",
       "loading": "Loading stop data…",
       "loadError": "Could not load stop data. Please try again shortly.",
+      "searchAlias": "Search term · {alias}",
+      "former": "Former name · {name}",
+      "direction": "Toward {toward}",
+      "confirmDirection": "Check direction",
       "suggestions": "Suggested stops",
-      "hub": "Hub"
+      "hub": "Hub",
+      "jump": "Jump to route search"
     },
     "stage": {
       "title": "Route",
@@ -677,67 +718,102 @@
       "transfer": "{a} → {b} · one transfer · {n} stops",
       "none": "No route",
       "noneText": "No direct or one-transfer trip. If the Owl Bus network does not reach this leg, check another way to the nearest stop first.",
-      "notFound": "Stop name not found. Try 홍대입구역, 강남역, 사당자동차학원 or 종로5가.광장시장.",
+      "notFound": "No matching stop found. Try the Korean stop name or a place such as Hongdae, Gangnam or Jamsil.",
       "same": "Origin and destination are the same.",
-      "meta": "as of {time} KST · stops {snapshot} · timetable {revisedOn}",
+      "meta": "as of {time} KST · stops {snapshot} · base timetable {revisedOn}",
       "howTitle": "How to go",
       "livePill": "Arrivals on hub pages",
-      "busNote": "The bus wears the route colour and number. On a transfer, the first bus leaves and a second bus pulls in at the transfer stop.",
-      "busAria": "Bus {no} arriving at the stop",
+      "busNote": "The animation follows the stored stop sequence. Check arrivals separately.",
+      "busAria": "Route preview for bus {no}",
       "toward": "toward {toward}",
       "steps": {
-        "walk": "Walk",
+        "walk": "Boarding point",
         "walkTitle": "Stop {ars} {name}",
         "walkDesc": "Boarding stop. The stop number matches the digits on the stop pole.",
-        "walkDescLoc": "About {m} m from your location. The stop number matches the digits on the stop pole.",
+        "walkDescLoc": "About {m} m in a straight line from your location to this boarding point. The stop number matches the digits on the stop pole.",
         "board": "Board {no} {dir}",
-        "boardDesc": "{a} ↔ {b} · timetable {first}–{last} · every {headway}",
-        "boardRunning": "In service now · next bus on the hub page arrivals",
-        "boardBefore": "Not running yet · first bus {first}",
-        "boardLeg": "{n} stops · timetable {first}–{last} · every {headway}",
+        "boardDesc": "{a} ↔ {b} · timetable {first}–{last} · interval {headway}",
+        "boardRunning": "Within the published timetable window",
+        "boardBefore": "Outside the timetable window · first departure {first}",
+        "boardLeg": "{n} stops · timetable {first}–{last} · interval {headway}",
         "transfer": "Transfer",
         "transferTitle": "Get off at {name}, change to {no}",
-        "transferDesc": "Same stop or within 400 m · tap your card when alighting · 60-minute night transfer window",
+        "transferDesc": "The two stops share a name. Check their numbers and the walking route before changing buses.",
         "transferMeta": "Alight {a} → board {b}",
         "alight": "Alight",
-        "alightDesc": "{n} stops later · headways are long at night, so a missed bus means waiting {headway}.",
+        "alightDesc": "{n} stops from boarding · interval {headway}",
         "alightDest": "Destination",
         "routePage": "Route page (KO)",
-        "hubPage": "Hub page (KO)"
+        "hubPage": "stop guide",
+        "routePageEn": "N31 boarding guide"
       },
-      "busAriaTransfer": "Bus {a} stops and leaves, then bus {b} arrives at the transfer stop",
+      "busAriaTransfer": "Route preview showing bus {a} followed by bus {b}",
       "phaseBoard": "Board {no}",
       "phaseTransfer": "Change to {no} at {name}",
-      "phaseArrived": "Arrived"
+      "phaseArrived": "Preview complete",
+      "choosePlace": "Choose a matching place",
+      "chooseFrom": "Which origin did you mean by “{query}”?",
+      "chooseTo": "Which destination did you mean by “{query}”?",
+      "placesTitle": "Matching places",
+      "uncertainTitle": "{routes} · connection needs checking",
+      "turnaroundWarning": "{no} crosses a turnaround. Check with the operator whether you can stay on board before using this route.",
+      "directionWarning": "The direction of {no} needs checking. Confirm the boarding direction and whether you can stay on board.",
+      "directionUnknown": "· direction unconfirmed",
+      "previewLabel": "Route preview",
+      "previewTransfer": "{no} · Change to {next} at {name} {ars}.",
+      "previewChangeStops": "{no} · Get off at {name} {ars}. Board {next} at {boardName} {boardArs}.",
+      "previewAlight": "{no} · Get off at {name} {ars}.",
+      "previewSteps": "Stops in the preview"
     },
     "quick": {
-      "label": "Popular routes and hubs",
-      "koPage": "Korean page"
+      "label": "Night transport guides",
+      "koPage": "Korean page",
+      "fleet": "Owl Bus routes",
+      "hubs": "Bus hubs",
+      "airport": "Airport night bus",
+      "autonomous": "Autonomous routes",
+      "guide": "How to ride",
+      "updates": "Updates"
     },
     "hubs": {
       "eyebrow": "Hub board",
-      "title": "Where you can leave from now",
-      "lead": "16 places where three or more Owl Bus routes meet. Stop numbers, directions and tap-to-load arrivals are on each hub page.",
+      "title": "Choose a starting hub",
+      "lead": "Three or more Owl Bus routes meet at each hub. Choose one as your starting point.",
       "count": "{n} N routes · {stops} stops",
-      "inService": "In service {n}/{total}",
+      "inService": "Scheduled hours · {n}/{total}",
       "inServiceInit": "Timetable",
       "useAsOrigin": "Start here",
-      "page": "Hub page (KO)",
-      "soon": "Page coming"
+      "page": "Stop guide",
+      "soon": "Page coming",
+      "more": "Show {n} more hubs",
+      "less": "Show fewer hubs"
     },
     "fleet": {
       "eyebrow": "Routes",
-      "title": "14 Owl Bus routes",
-      "lead": "First bus, last bus and headway from the Seoul timetable of {revisedOn}. Tap a card for the route page or the map.",
+      "title": "The 14 Owl Bus routes",
+      "lead": "Departures from the origin. Seoul timetable dated {revisedOn}, with N37 and N75 first departures and the N51 last departure checked against TOPIS on {checkedOn}. N51 intervals vary by source.",
       "headway": "every {headway} · {n} buses",
       "stops": "{n} stops · {km} km",
       "page": "Route page (KO)",
-      "onMap": "See on the map",
-      "scrollHint": "Swipe to see more"
+      "onMap": "Night bus guide",
+      "scrollHint": "Swipe to see more",
+      "more": "Show {n} more routes",
+      "less": "Show fewer routes",
+      "hours": "First–last departure",
+      "vehicles": "{n} buses",
+      "number": "Route",
+      "ends": "Terminals",
+      "interval": "Interval",
+      "details": "Details",
+      "guide": "Rider guide"
+    },
+    "feature": {
+      "title": "Riding the N31 between Gangil-dong and Jeongneung-dong",
+      "summary": "Check stop numbers by direction and first and last departures."
     },
     "three": {
       "eyebrow": "After the last train",
-      "title": "Check three things",
+      "title": "After the last train",
       "t1": "Does an N bus stop near you?",
       "d1": "Tap “My location” to see the nearest Owl Bus stop and its stop number. The number matches the digits on the stop pole.",
       "t2": "Is it the right direction?",
@@ -747,25 +823,29 @@
     },
     "a21": {
       "badge": "A21",
-      "title": "The autonomous night bus is here too",
-      "text": "Simya A21 runs {from} to {to}, {first}–{last}, with vehicles different from the regular Owl Bus. It is the route this site has covered from the start.",
+      "title": "Simya A21 autonomous night bus",
+      "text": "The listed route connects {from} and {to}. Origin departures run from {first} to {last}.",
       "link": "See the Simya A21 route",
       "checked": "Listed times checked {date}"
     },
     "trust": {
       "eyebrow": "Sources",
-      "title": "Where the numbers come from",
+      "title": "Transport data and sources",
       "map": "Route map",
       "mapText": "Drawn in-house by Seoul Autonomous (CorelDRAW · digitised 2026-06) · 115 station nodes · 15 routes",
       "stops": "Stops, order, coordinates",
       "stopsText": "Seoul Open Data Plaza, “Bus stops by route” {snapshot} · KOGL Type 1",
       "schedule": "First bus, last bus, headway",
-      "scheduleText": "Seoul Metropolitan Government, “Late-night bus (Owl Bus) operation” {revisedOn}",
+      "scheduleText": "Seoul timetable {revisedOn} · N37/N75 first and N51 last departures checked against Seoul route data and TOPIS on {checkedOn}",
       "live": "Arrivals",
       "liveText": "Seoul bus arrival API, fetched server-side and shown with its reference time · only when tapped on a hub page",
       "operator": "Operator",
       "operatorText": "Seoul Autonomous · independent guide · every figure carries its reference date",
       "report": "Spotted something wrong? Let us know:"
+    },
+    "news": {
+      "title": "Transport news and updates",
+      "all": "View all updates"
     }
   },
   "pages": {
@@ -805,7 +885,7 @@
     },
     "routeDetail": {
       "eyebrow": "Autonomous route",
-      "hubLink": "Transfer to the Owl Bus at Dongdaemun hub (KO)"
+      "hubLink": "Owl Bus stops at Dongdaemun Station"
     },
     "nightRoute": {
       "crumbMap": "Night bus map"
@@ -861,7 +941,7 @@
     "srcAuto": "Autonomous stop order",
     "srcAutoText": "Kakao Map (Seoul route data) · checked {date}",
     "srcOwl": "Owl bus directions · timetable",
-    "srcOwlText": "Seoul owl bus timetable {revisedOn}",
+    "srcOwlText": "Seoul timetable {revisedOn} · N37/N75 first and N51 last departures checked with TOPIS on 2026-12-13",
     "report": "Spotted something wrong? Let us know",
     "reportSubject": "[Report] {name} stop",
     "jump": "Go to stop {ars}",

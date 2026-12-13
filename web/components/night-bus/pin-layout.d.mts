@@ -1,0 +1,1 @@
+export function place(points: {x:number;y:number}[],w:number,h:number,activeIndex?:number):({dx:number;dy:number;compact?:boolean}|null)[];

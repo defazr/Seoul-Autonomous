@@ -10,6 +10,7 @@ import { Section } from '../../../../components/v2/ui/Section';
 import { breadcrumbJsonLd } from '../../../../lib/seo/jsonld';
 import { buildPageMetadata } from '../../../../lib/seo/metadata';
 import { koSpans } from '../../../../lib/v2/ko-spans';
+import { FireflyStops } from '../../../../components/updates/FireflyStops';
 import { NightBusMapLaunch, nightBusMapFaqJsonLd } from '../../../../components/updates/NightBusMapLaunch';
 import styles from './page.module.css';
 
@@ -277,6 +278,7 @@ export default async function UpdateDetailPage({
             {(isKo ? sec.paragraphs.ko : sec.paragraphs.en).map((p, j) => (
               <p key={j} className={styles.paragraph}>{isKo ? p : koSpans(p)}</p>
             ))}
+            {sec.boardingTable === 'firefly-01' && <FireflyStops isKo={isKo} />}
             {sec.bullets && (
               <ul className={styles.infoList}>
                 {(isKo ? sec.bullets.ko : sec.bullets.en).map((item, j) => (

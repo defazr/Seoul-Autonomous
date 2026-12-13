@@ -17,7 +17,7 @@ export function HubCardActions({ name, slug, exposed, schedule }: { name: string
       <span className={styles.hubService}><StatusDot on={st.ready && st.running.size > 0} />{st.ready ? t('inService', { n: st.running.size, total: schedule.length }) : t('inServiceInit')}</span>
       <span className={styles.hubActions}>
         <button type="button" className={styles.hubAct} onClick={() => s.useAsOrigin(name)}>{t('useAsOrigin')} ↑</button>
-        {exposed && <Link href={`/hubs/${slug}`} locale="ko" className={styles.hubLink}>{t('page')} →</Link>}
+        {exposed && <Link href={`/hubs/${slug}`} className={styles.hubLink}>{t('page')} →</Link>}
       </span>
     </div>
   );

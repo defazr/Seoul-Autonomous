@@ -35,16 +35,9 @@ export function HeroMap({ lines, nodes, hubs, river, vb, mvb, schedule }: HeroMa
   return (
     <>
       <svg className={`${styles.heroMap} ${styles.heroMapDesk}`} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMaxYMid meet" aria-hidden="true" focusable="false">{body}</svg>
-      <svg className={`${styles.heroMap} ${styles.heroMapMobile}`} viewBox={`${mvb.x} ${mvb.y} ${mvb.w} ${mvb.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">{body}</svg>
+      <svg className={`${styles.heroMap} ${styles.heroMapMobile}`} viewBox={`${mvb.x} ${mvb.y} ${mvb.w} ${mvb.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">{body}</svg>
       <span className="v2-sr">{t('mapAria')}</span>
     </>
   );
 }
 
-/** 히어로 오른쪽 캡션 — 켜진 선 수. */
-export function HeroCaption({ schedule }: { schedule: ScheduleItem[] }) {
-  const t = useTranslations('nightHome.hero');
-  const st = useNightStatus(schedule);
-  if (!st.ready) return <span>{t('capInit')}</span>;
-  return <span>{st.running.size > 0 ? t('capOn', { n: st.running.size }) : t('capOff')}</span>;
-}

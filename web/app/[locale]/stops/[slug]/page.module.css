@@ -1,10 +1,11 @@
 /* R3b-1 정류장 장소 페이지 (2026-10-16) — 허브 페이지 v2 패턴 재사용: 플랫폼 카드 2개 · 판단 문장 · 근처 정류소 · 근거 */
 .jumps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.jump { font-family: var(--font-mono); font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--fg); font-variant-numeric: tabular-nums; }
+.jump { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-mono); font-size: 16px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--fg); font-variant-numeric: tabular-nums; }
 .jump:hover { border-color: var(--accent-line); color: var(--accent); }
 .summary { margin-top: 10px; color: var(--fg-2); font-size: 15px; line-height: 1.65; max-width: 68ch; }
 
-.platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; padding: var(--space-6) 0; border-bottom: 1px solid var(--line); }
+.mapNote { max-width: 74ch; font-size: 14px; line-height: 1.65; color: var(--fg-2); }
+.platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; padding: var(--space-4) 0 var(--space-6); border-bottom: 1px solid var(--line); }
 .platform { padding: 18px; border-radius: var(--radius-xl); background: var(--bg-2); border: 1px solid var(--line); display: grid; gap: 14px; align-content: start; scroll-margin-top: 12px; }
 .platform:target { border-color: var(--accent-line); }
 .pfHead { display: grid; gap: 8px; }
@@ -21,10 +22,10 @@
 .routeChip:hover { text-decoration: underline; }
 .autoMain { display: grid; gap: 2px; min-width: 0; font-size: 14px; color: var(--fg); }
 .autoMain b { font-weight: 700; }
-.autoMeta { font-size: 13px; color: var(--fg-2); line-height: 1.5; }
+.autoMeta { font-size: 14px; color: var(--fg-2); line-height: 1.5; }
 .owlList { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .owlList li { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--fg); }
-.owlChip { font-family: var(--font-mono); font-size: 12px; font-weight: 700; padding: 7px 9px; border-radius: 999px; color: #0B0F1A; }
+.owlChip { font-family: var(--font-mono); font-size: 14px; font-weight: 700; padding: 7px 9px; border-radius: 999px; color: #0B0F1A; }
 .muted { color: var(--fg-3); font-size: 14px; }
 
 .section { padding: var(--space-6) 0; border-bottom: 1px solid var(--line); display: grid; gap: var(--space-3); }
@@ -38,8 +39,12 @@
 .nearby { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
 .nearby li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--bg-2); border: 1px solid var(--line); font-size: 14px; }
 .nearName { color: var(--fg); }
-.nearOwl { grid-column: 2; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); }
-.nearDist { grid-column: 2; font-size: 12px; color: var(--fg-3); }
+.nearOwl { grid-column: 2; font-family: var(--font-mono); font-size: 14px; color: var(--fg-2); }
+.nearDist { grid-column: 2; font-size: 14px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .autoRow { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 5px; }
+  .platform { min-width: 0; padding: 15px; overflow-wrap: anywhere; }
+}
 .links { display: flex; flex-wrap: wrap; gap: 10px 20px; }
 .crossLink { color: var(--accent); font-weight: 600; font-size: 14px; }
 .crossLink:hover { text-decoration: underline; }

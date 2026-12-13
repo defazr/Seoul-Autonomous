@@ -6,12 +6,13 @@ import { NightBusGuideEn } from '../../../components/night-bus-guide/NightBusGui
 import { nightBusGuideEn } from '../../../data/night-bus-guide/night-bus-guide.en';
 import { ROUTE_COLORS, ROUTE_ORDER } from './night-bus-data';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { reviewedVisit } from '../../../lib/night-bus/core.mjs';
 import { getNightBus, ANCHORS, HUBS, NIGHT_META } from '../../../lib/night-bus/data';
 import { R3A_NIGHT_ROUTES, hubPath } from '../../../lib/night-bus/registry';
 import { MapLinks } from '../../../components/v2/ui/MapLinks';
 import type { StopRef } from './NightBusMap';
 import { Crumbs } from '../../../components/v2/ui/Crumbs';
-import { PageHero } from '../../../components/v2/ui/PageHero';
+import { HomeIcon } from '../../../components/v2/home/HomeIcon';
 import { Section } from '../../../components/v2/ui/Section';
 import { breadcrumbJsonLd } from '../../../lib/seo/jsonld';
 import type { Metadata } from 'next';
@@ -121,7 +122,7 @@ function AlertIcon() {
 const routeDescriptions: { id: string; label: string; color: string; tag?: string; desc: string }[] = [
   {
     id: 'A21', label: '심야A21', color: ROUTE_COLORS.A21, tag: '자율주행',
-    desc: '심야A21은 동대문, 종로, 광화문, 신촌, 홍대입구, 합정 축을 따라 운행되는 자율주행 심야 노선입니다. 도심에서 홍대·합정 방면으로 심야에 이동할 때 참고할 수 있으며, 이 노선도에서 정류장·표시 시각을 확인한 자율주행 노선으로 별도 강조합니다.',
+    desc: '기존 심야A21 안내 구간은 동대문–종로–광화문–신촌–홍대입구–합정입니다. 상암A21과 구분하고 현재 운행 여부는 서울시 안내를 통해 다시 확인하세요.',
   },
   {
     id: 'N13', label: 'N13', color: ROUTE_COLORS.N13,
@@ -214,9 +215,8 @@ export default async function NightBusMapPage({
     if (!dOut || !dIn) continue;
     towards[no] = { out: dOut.toward, in: dIn.toward };
     for (const key of ['out', 'in'] as const) {
-      const dir = key === 'out' ? dOut : dIn;
       for (const a of byDir[key]) {
-        const stop = dir.stops.find((st) => st.arsId === a.arsId) ?? route.stops.find((st) => st.arsId === a.arsId);
+        const stop = reviewedVisit(route, key, a);
         if (!stop) continue;
         (stationStops[a.node] ??= []).push([no, key, a.arsId, stop.nameKo, stop.lat, stop.lon]);
       }
@@ -266,34 +266,22 @@ export default async function NightBusMapPage({
         }}
       />
 
-      <PageHero eyebrow="서울 심야버스" title={PAGE_H1} lead="대리기사, 야간근무자, 막차 이후 귀가자를 위한 서울 심야버스 지도" crumbs={<Crumbs label="경로 표시" items={[{ href: '/', label: '홈' }, { label: '심야버스 노선도' }]} />} />
-      <Section size="tight" ariaLabel={PAGE_H1}>
-
-      {/* 도입 문단 — 네이버봇 최우선 구간 */}
-      <p className={styles.intro}>
-        서울 심야버스 노선과 환승 경로를 한눈에 확인할 수 있는 노선도입니다.
-        올빼미버스 N버스 14개 노선과 자율주행 심야버스 A21의 주요 경유지와 환승역을 보여줍니다.
-        출발역과 도착역을 선택하면 직통 또는 환승 경로를 찾을 수 있습니다.
-        대리운전이 끝난 뒤 귀가하거나 야간근무를 마치고 퇴근할 때 막차 이후 이동 경로를 찾는 데 활용할 수 있습니다.
-      </p>
-
-      {/* 노선도 액자 — 어두운 틀 안의 밝은 지도 (V5) */}
-      <div className={styles.frame}>
-        <div className={styles.frameHead}>
-          <div>
-            <p className="v2-eyebrow">올빼미버스 노선도 · Seoul Autonomous 자체 제작</p>
-            <p className={styles.frameLead}>노선을 누르면 그 경로만 강조되고, 역을 누르면 지나는 노선과 정류소 번호·방면이 보입니다. 출발역과 도착역을 넣으면 직통 또는 환승 경로를 찾습니다.</p>
-          </div>
-          <p className={styles.frameMeta}>기준일 <time dateTime="2026-06-08">2026-06-08</time> 카카오맵 노선 검색 · 정류소 번호는 서울시 공식 데이터({NIGHT_META.stopsSource.snapshot}) · 역 위치는 권역 표시</p>
+      <Section size="tight" className={styles.mapSection} ariaLabel={PAGE_H1}>
+        <header className={styles.mapHeading}>
+          <Crumbs label="경로 표시" items={[{ href: '/', label: '홈' }, { label: '심야버스 노선도' }]} />
+          <div className={styles.mapTitle}><span><HomeIcon name="network" size={29}/></span><h1>{PAGE_H1}</h1></div>
+          <p>경로는 올빼미버스 14개 노선으로 찾습니다. 심야A21은 이전 기록입니다. 역을 누르면 노선과 정류소 번호·방면을 볼 수 있습니다.</p>
+        </header>
+        <div className={styles.frame}>
+          <NightBusMap stationStops={stationStops} towards={towards} routePaths={mapRoutePaths} />
+          <div className={styles.frameCredit}><strong>포그린 작도 · Seoul Autonomous</strong><span>역 위치는 권역 표시 · 노선도 기준 <time dateTime="2026-06-08">2026-06-08</time> 카카오맵 노선 검색 · 정류소 번호는 서울시 자료 {NIGHT_META.stopsSource.snapshot} 기준</span></div>
         </div>
-        <NightBusMap stationStops={stationStops} towards={towards} routePaths={mapRoutePaths} />
-      </div>
 
       {/* H2: 노선도 한눈에 보기 */}
       <div className={styles.section}>
         <h2 className={styles.h2}>서울 심야버스 노선도 한눈에 보기</h2>
         <p className={styles.bodyText}>
-          위 노선도는 올빼미버스 N버스 14개 노선과 자율주행 심야버스 A21의 주요 경유지와 환승 허브를 한눈에 볼 수 있도록 정리한 도식입니다.
+          위 노선도는 올빼미버스 N버스 14개 노선과 자율주행 심야버스 A21의 주요 경유지와 주요 환승 거점을 한눈에 볼 수 있도록 정리한 도식입니다.
           노선을 선택해 경로를 강조하고 출발역과 도착역을 입력하면 직통 또는 환승 경로를 확인할 수 있습니다.
         </p>
       </div>
@@ -311,12 +299,12 @@ export default async function NightBusMapPage({
         </div>
       </div>
 
-      {/* H2: 환승 허브 */}
+      {/* H2: 주요 환승 거점 */}
       <div className={styles.section}>
-        <h2 className={styles.h2}>서울 N버스와 올빼미버스 환승 허브</h2>
+        <h2 className={styles.h2}>서울 N버스와 올빼미버스 주요 환승 거점</h2>
         <p className={styles.bodyText}>
-          아래 16개 허브는 올빼미버스 3개 노선 이상이 만나는 곳입니다.
-          노선도 안에서 역이나 허브를 누르면 지나는 노선과 정류소 번호·방면이 보이고, 강남역·홍대입구역·동대문역은 승강장별 정류소 번호와 실제 지도를 담은 허브 페이지가 있습니다.
+          아래 16개 거점는 올빼미버스 3개 노선 이상이 만나는 곳입니다.
+          노선도 안에서 역이나 주요 거점를 누르면 지나는 노선과 정류소 번호·방면이 보이고, 강남역·홍대입구역·동대문역은 승강장별 정류소 번호와 실제 지도를 담은 승차 안내가 있습니다.
           실제 정류장 위치와 운행 방향은 지도 링크 또는 공식 지도 서비스에서 다시 확인하세요.
         </p>
         <ul className={styles.hubList}>
@@ -325,7 +313,7 @@ export default async function NightBusMapPage({
               <span className={styles.hubName}>{hub.nameKo}</span>
               <span className={styles.hubRoutes}>{hub.routes.join(' · ')}</span>
               <span className={styles.hubActions}>
-                {p ? <Link href={p} className={styles.hubPage}>허브 페이지 →</Link> : null}
+                {p ? <Link href={p} className={styles.hubPage}>승차 안내 →</Link> : null}
                 <MapLinks name={hub.nameKo} lat={hub.lat} lon={hub.lon} labels={mapLabels} />
               </span>
             </li>
@@ -357,7 +345,7 @@ export default async function NightBusMapPage({
       <div className={styles.section}>
         <h2 className={styles.h2}>카카오맵에서 위치 확인하는 방법</h2>
         <p className={styles.bodyText}>
-          이 노선도의 역과 허브 위치는 권역 표시이며, 실제 정류장과 다를 수 있습니다.
+          이 노선도의 역과 거점 위치는 권역 표시이며, 실제 정류장과 다를 수 있습니다.
           정확한 정류장 위치와 운행 방향은 카카오맵이나 네이버지도에서 확인하세요.
         </p>
         <p className={styles.bodyText}>
@@ -372,10 +360,10 @@ export default async function NightBusMapPage({
         <ul className={styles.checkList}>
           <li>이 노선도는 추상 노선도이며, 실제 정류장 위치·순서와 다를 수 있습니다.</li>
           <li>탑승 전 카카오맵·네이버지도·서울시 공식 안내에서 실제 운행 여부와 정류장을 확인하세요.</li>
-          <li>올빼미버스는 밤 11시부터 새벽 6시 사이에 운행합니다. 기점 첫차는 노선별로 23:10~00:00, 막차는 03:10~04:10입니다(서울시 운행표 2026-03-20 기준). 각 노선 페이지와 홈 상태줄에서 노선별 첫차·막차를 확인하세요.</li>
+          <li>올빼미버스는 밤 11시부터 새벽 6시 사이에 운행합니다. 기점 첫차는 노선별로 23:00~00:00, 막차는 03:10~04:10입니다. 서울시 2026-03-20 운행표 중 N37 첫차 23:50, N75 첫차 23:00, N51 막차 03:35는 2026-12-13 서울시 노선기본정보와 TOPIS에서 대조했습니다.</li>
           <li>서울 올빼미버스 요금은 카드 기준 2,500원입니다(서울시, 2026년 3월 20일 기준). 요금과 운행 정보는 변경될 수 있으므로 탑승 전 최신 안내를 확인하세요.</li>
-          <li>환승 허브에서의 환승은 동일 정류장을 보장하지 않습니다. 실제 정류장 간 도보 이동이 필요할 수 있습니다.</li>
-          <li>정류장·표시 시각을 확인한 자율주행 노선은 심야A21만 해당합니다. 나머지 14개는 일반 올빼미버스입니다.</li>
+          <li>같은 거점에서도 갈아탈 때 다른 정류장까지 걸어야 할 수 있습니다.</li>
+          <li>심야A21은 기존 노선이며 현재 운행은 재확인이 필요합니다. 나머지 14개는 일반 올빼미버스입니다.</li>
         </ul>
       </div>
 

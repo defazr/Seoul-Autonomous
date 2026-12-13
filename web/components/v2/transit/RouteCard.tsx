@@ -1,5 +1,6 @@
 import { Link } from '../../../i18n/navigation';
 import type { RouteListItem } from '../../../lib/types/route';
+import { needsServiceCheck } from '../../../lib/v2/map-links';
 import styles from './transit.module.css';
 
 function BusIcon() {
@@ -20,6 +21,10 @@ export function RouteCard({ route, locale = 'en' }: { route: RouteListItem; loca
   const ko = locale === 'ko';
   const name = ko ? route.displayNameKo : route.displayName;
   const sub = ko ? route.displayName : route.displayNameKo;
+  const end = route.serviceEnd ?? route.lastBus;
+  const dongjak = route.id === 'dongjak-a01';
+  const check = !dongjak && needsServiceCheck(route.id);
+  const interval = ko ? route.headway.replace(/\s*min$/i, '분') : route.headway;
   const code = routeCode(route.displayName);
   return (
     <Link href={`/routes/${route.id}`} className={styles.card}>
@@ -29,8 +34,10 @@ export function RouteCard({ route, locale = 'en' }: { route: RouteListItem; loca
         <span className={styles.sub} lang={ko ? 'en' : 'ko'}>{sub}</span>
         <span className={styles.line}>{ko ? route.startPointKo : route.startPoint} → {ko ? route.endPointKo : route.endPoint}</span>
         <span className={styles.meta}>
-          <b>{route.firstBus === route.lastBus ? route.firstBus : `${route.firstBus} – ${route.lastBus}`}</b>
-          {route.headway !== 'Unknown' && <><span className={styles.dot} aria-hidden="true" /><span>{route.headway}</span></>}
+          {check && <strong className={styles.recheck}>{ko ? '운행 재확인 필요' : 'Check service first'}</strong>}
+          <b className={check ? styles.historical : undefined}>{check && (ko ? '기존 안내 · ' : 'Earlier listing · ')}{(dongjak || route.id === "simya-a21") && (ko ? "기점 " : "Origin ")}{route.firstBus === end ? route.firstBus : `${route.firstBus} – ${end}`}</b>
+          {route.serviceEnd && <span>{ko ? '기점 막차' : 'Last departure'} {route.lastBus}</span>}
+          {route.headway !== 'Unknown' && <><span className={styles.dot} aria-hidden="true" /><span>{dongjak ? (ko ? '배차 확인 필요' : 'Check interval') : interval}</span></>}
         </span>
       </span>
       <Chevron />

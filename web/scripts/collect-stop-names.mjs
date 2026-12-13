@@ -26,6 +26,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import {
   BASELINE,
+  WORKBOOK_STOP,
   buildArtifacts,
   buildMeta,
   readRouteStops,
@@ -243,9 +244,9 @@ export async function collectFromApi(uniqueStopIds, deps = {}) {
 // ── 안전한 다중 파일 교체 ────────────────────────────────────────
 
 function writeFileSynced(path, contents) {
-  writeFileSync(path, contents, 'utf8');
-  const fd = openSync(path, 'r');
+  const fd = openSync(path, 'w');
   try {
+    writeFileSync(fd, contents, 'utf8');
     fsyncSync(fd);
   } finally {
     closeSync(fd);
@@ -335,7 +336,10 @@ export function commitArtifacts(outDir, payload, injectFailure = () => {}) {
 
     // 4) 성공 후에만 백업·스테이징 제거
     safely('backup 정리', () => rmSync(backupDir, { recursive: true, force: true }));
-    safely('staging 정리', () => rmSync(staging, { recursive: true, force: true }));
+    safely('staging 정리', () => {
+      injectFailure('before_cleanup_staging');
+      rmSync(staging, { recursive: true, force: true });
+    });
     if (recoveryErrors.length > 0) {
       return { ok: true, cleanupErrors: recoveryErrors, state, backupDir: existsSync(backupDir) ? backupDir : null };
     }
@@ -358,7 +362,10 @@ export function commitArtifacts(outDir, payload, injectFailure = () => {}) {
       }
     }
     safely('디렉터리 fsync', () => fsyncDir(outDir));
-    safely('staging 정리', () => rmSync(staging, { recursive: true, force: true }));
+    safely('staging 정리', () => {
+      injectFailure('before_cleanup_staging');
+      rmSync(staging, { recursive: true, force: true });
+    });
 
     // 복구가 하나라도 실패하면 백업을 절대 삭제하지 않는다 (26-C1E.4 P1).
     // 수동 복구 수단을 없애는 것이 원래 오류보다 더 위험하다.
@@ -468,9 +475,10 @@ export async function runCollector() {
     fail(`고유 stopId 가 ${BASELINE.requestedStopIds}개가 아닙니다 (실제 ${uniqueStopIds.length}). 기준과 다르므로 중단합니다.`);
   }
 
+  const apiIds = uniqueStopIds.filter(id => id !== WORKBOOK_STOP.stopId);
   const collected = OPTS.fixture
-    ? fixtureResponses(uniqueStopIds)
-    : await collectFromApi(uniqueStopIds);
+    ? fixtureResponses(apiIds)
+    : await collectFromApi(apiIds);
 
   if (collected.hardFailures.length > 0) {
     console.error('\n조회 실패 stopId (미매칭과 구분되는 오류):');
@@ -479,7 +487,7 @@ export async function runCollector() {
   }
 
   // 기준 수치 보호 — 자동으로 새 기준을 받아들이지 않는다.
-  const unmatchedIds = uniqueStopIds.filter((id) => !collected.responses.get(id)?.ok).sort();
+  const unmatchedIds = apiIds.filter((id) => !collected.responses.get(id)?.ok).sort();
   const baselineIds = [...BASELINE.unmatchedStopIds].sort();
   const baselineChanged =
     collected.matched !== BASELINE.apiMatched ||

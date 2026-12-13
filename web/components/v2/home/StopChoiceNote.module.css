@@ -1,0 +1,6 @@
+.former { display:block; font-size:13px; margin-top:2px; }
+.directions { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:5px; font-size:13px; line-height:1.5; }
+.directions > span { display:inline-flex; align-items:center; gap:5px; min-width:0; overflow-wrap:anywhere; }
+.directions > .sameName { flex-wrap:wrap; flex-basis:100%; white-space:normal; }
+.neighbours { flex-basis:100%; font-size:13px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; }
+.directions b { font:600 12px var(--font-mono); padding:2px 5px; border-radius:4px; }

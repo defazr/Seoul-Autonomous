@@ -7,7 +7,7 @@ import { Section } from '../../../components/v2/ui/Section';
 import { breadcrumbJsonLd } from '../../../lib/seo/jsonld';
 import { buildPageMetadata } from '../../../lib/seo/metadata';
 import { NIGHT_META } from '../../../lib/night-bus/data';
-import { getLatestVerifiedDate } from '../../../lib/routes';
+import { getCheonggyeNotice, getLatestVerifiedDate } from '../../../lib/routes';
 import { CONTACT_MAIL } from '../../../components/v2/shell/Footer';
 import styles from './page.module.css';
 
@@ -56,7 +56,8 @@ export default async function AboutPage({
   setRequestLocale(locale); // 정적 프리렌더(next-intl) — 배포 전 점검 10-16
   const t = await getTranslations({ locale });
   const tp = await getTranslations({ locale, namespace: 'pages' });
-  const dates = { stops: NIGHT_META.stopsSource.snapshot, schedule: NIGHT_META.scheduleSource.revisedOn, auto: getLatestVerifiedDate() };
+  const cheonggye = getCheonggyeNotice();
+  const dates = { stops: NIGHT_META.stopsSource.snapshot, schedule: NIGHT_META.scheduleSource.revisedOn, auto: getLatestVerifiedDate('kakao_seoul_verified') };
 
   return (
     <>
@@ -86,6 +87,7 @@ export default async function AboutPage({
         <h2 className={styles.h2}>{t('about.how.title')}</h2>
         <ul className={styles.list}>
           {[1, 2, 3, 4, 5, 6].map((i) => <li key={i}>{t(`about.how.item${i}`, dates)}</li>)}
+          {cheonggye && <li><a href={cheonggye.url}>{t('about.how.cheonggyeNotice', { date: cheonggye.date })}</a></li>}
         </ul>
         <Link href="/data-source" className={styles.pageLink}>
           {t('about.how.link')}

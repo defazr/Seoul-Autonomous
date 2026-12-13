@@ -1,0 +1,8 @@
+.preview, .warning { margin: .6rem 0; line-height: 1.5; }
+.preview { font-weight: 700; }
+.action { margin: 0 0 .5rem; line-height: 1.5; overflow-wrap: anywhere; }
+.warning { padding: .7rem .9rem; border-inline-start: 3px solid #e6a743; background: rgb(196 135 28 / 12%); }
+.candidates { min-width: 0; margin: 0 0 .75rem; padding: .6rem 0; border: 0; }
+.candidates legend { font-weight: 700; overflow-wrap: anywhere; }
+.candidates button { margin: .25rem .5rem .25rem 0; padding: .6rem .75rem; background: transparent; border: 1px solid currentColor; border-radius: .5rem; color: inherit; font: inherit; cursor: pointer; }
+.candidates button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

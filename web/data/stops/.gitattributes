@@ -1,0 +1,4 @@
+# These collected files carry byte hashes; preserve their generated LF bytes.
+stop-names.json text eol=lf
+stop-names.meta.json text eol=lf
+stop-name-reviews.json text eol=lf

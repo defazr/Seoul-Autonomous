@@ -18,7 +18,7 @@
 
 .badgeText {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 14px;
   color: var(--accent);
   letter-spacing: 0.88px;

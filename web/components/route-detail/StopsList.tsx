@@ -13,6 +13,7 @@ type OtherRouteChip = {
 type DisplayStop = {
   seq: number;
   displayName: string;
+  ars: string;
   /** 보조줄 후보. 실제 노출 여부는 렌더 문맥(showSecondary)이 결정한다 */
   secondaryName?: string;
   isTurnaround: boolean;
@@ -84,7 +85,7 @@ function StopRow({
       <div className={styles.stopContent}>
         <div className={styles.stopMeta}>
           <span className={styles.stopSeq}>{String(stop.seq).padStart(2, '0')}</span>
-          <span className={styles.stopName}>{stop.displayName}</span>
+          <span className={styles.stopName}>{stop.displayName} <bdi className={styles.ars}>{stop.ars}</bdi></span>
         </div>
         {showSecondary && stop.secondaryName ? (
           <div className={styles.stopNameSub}>{stop.secondaryName}</div>

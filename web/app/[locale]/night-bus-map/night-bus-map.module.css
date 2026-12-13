@@ -53,6 +53,12 @@
 /* ── Stage: 밝은 종이 지도 (액자 속 그림) ── */
 .obStage { position: relative; background: #f7f4ec; border-radius: 14px; padding: 6px; box-shadow: inset 0 0 0 1px rgba(10, 15, 30, 0.08), 0 14px 44px rgba(0, 0, 0, 0.4); overflow: hidden; }
 .obSvg { display: block; width: 100%; height: auto; }
+.stationControl:focus-visible { opacity: 1; outline: none; }
+.stationControl:focus-visible .stationHit {
+  stroke: #164784;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
 
 /* ── Blink animation ── */
 @keyframes obBlink { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.15; transform: scale(1.5); } 100% { opacity: 1; transform: scale(1); } }
@@ -259,3 +265,82 @@
 .obCardPages { margin-top: 10px; padding-top: 8px; border-top: 1px solid #edeff2; font-size: 12px; color: #6b7280; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .obCardPages a { font-weight: 700; color: #1d4ed8; text-decoration: none; }
 .obCardPages a:hover { text-decoration: underline; }
+
+/* Tool rail and inspection panel live beside the drawing on wide screens. */
+.ob { display: grid; grid-template-columns: minmax(0,1fr) minmax(215px,25%); grid-template-rows: auto auto 1fr; overflow: visible; }
+.obHead { grid-column: 1 / -1; margin: 0; padding: 12px 16px; border-bottom: 1px solid #394861; }
+.obAct { align-items: center; }
+.obSearchRow { flex: 1; max-width: 540px; }
+.obSearch { flex: 1; min-width: 0; }
+.obSearch input { width: 100%; min-height: 44px; background: #f2f5f7; color: #182b40; border: 1px solid #9badbd; border-radius: 6px; }
+.obSearch input::placeholder { color: #4a5c6f; opacity: 1; }
+.obArrow { display: grid; align-items: center; color: #c3d3e3; }
+.obBtn, .obFsCtrlBtn { display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-height: 44px; }
+.obBtnRow .primary { background: #28405b; color: #f3f8ff; border-color: #5a7088; }
+.obBtnRow .obBtn[aria-label] { background: #dcebf2; color: #122c43; border-color: #dcebf2; }
+.obStage { grid-column: 1; grid-row: 2 / 4; align-self: stretch; display: grid; align-items: center; min-width: 0; padding: 0; border-radius: 0; box-shadow: none; }
+.obSvg { display: block; width: 100%; }
+.obLegend { grid-column: 2; grid-row: 3; display: block; padding: 16px; margin: 0; }
+.obLegHead { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 11px; }
+.obLegHead svg { color: #c4dfea; }
+.obLegHead small { display: block; width: 100%; font-size: 13px; line-height: 1.45; font-family: var(--font-body); color: #c0cedd; }
+.obChips { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.obChips .obChip, .obA21row .obChip { min-height: 44px; padding: 4px 6px; border-radius: 5px; font-size: 14px; }
+.obChip.dim { opacity: .84; }
+.obChip.on { outline: 2px solid #fff; outline-offset: -3px; box-shadow: 0 0 0 1px #fff; }
+.obA21row { border: 0; padding: 10px 0 0; margin: 12px 0 0; border-top: 1px solid #47566e; gap: 7px; }
+.obA21note { color: #d0dce8; font-size: 13px; }
+.selectionDock { grid-column: 2; grid-row: 2; min-width: 0; }
+.selectionDock:empty { display: none; }
+.selectionDock .obCard, .selectionDock .obXfer { position: relative; inset: auto; max-width: none; min-width: 0; margin: 0; border: 0; border-radius: 0; padding: 17px 15px; box-shadow: none; }
+.obCardSt { display: flex; gap: 7px; align-items: center; padding-right: 26px; font-size: 22px; }
+.obCardSt svg { flex: none; color: #164962; }
+.obCardX { width: 44px; height: 44px; }
+.obCardLab { color: #47586b; font-size: 13px; letter-spacing: 0; }
+.obCard .obChip, .obCardStopsToggle, .obCardWarnToggle, .obCardJbtns button, .obJourneyChip:is(button) { min-height: 44px; }
+.obCardWarnToggle, .obCardWarnText { color: #655722; }
+.obCard .obCardStops { max-height: 220px; }
+.obCardNone { color: #45566a; }
+.obBasis { color: #c6d4e3; font-size: 13px; line-height: 1.55; margin: 0; }
+.obFsControls { top: 0; left: 0; right: 0; padding: calc(6px + env(safe-area-inset-top,0px)) calc(65px + env(safe-area-inset-right,0px)) 6px calc(12px + env(safe-area-inset-left,0px)); align-items: center; color: #f3f5fa; background: #142039; }
+.fsTitle { display: flex; align-items: center; gap: 7px; font-size: 16px; margin-right: auto; }
+.obFsCtrlBtn { background: #263c57; border: 1px solid #637791; border-radius: 6px; color: #fff; padding-inline: 11px; box-shadow: none; }
+.obFsCtrlBtn:hover { background: #38506f; }
+.obFsClose { z-index: 10002; top: calc(6px + env(safe-area-inset-top,0px)); right: calc(8px + env(safe-area-inset-right,0px)); border-radius: 6px; background: #344961; box-shadow: none; }
+.obOverlay { display: grid; align-items: stretch; justify-items: stretch; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; padding-top: calc(56px + env(safe-area-inset-top,0px)); }
+.obFsStage { min-width: 0; min-height: 0; }
+.obFsDock { position: relative; inset: auto; max-height: 43dvh; overflow: auto; padding: 0; gap: 0; pointer-events: auto; }
+.obFsDock:empty { display: none; }
+.obFsDock .obCard, .obFsDock .obXfer { inset: auto; width: 100%; max-width: none; border-radius: 0; box-shadow: none; }
+.obFsDock .obCard { padding-bottom: max(14px,env(safe-area-inset-bottom,0px)); }
+.obOverlay > .obResetBtn { top: calc(63px + env(safe-area-inset-top,0px)); }
+.obResetBtn { min-height: 44px; }
+@media (min-width: 861px) {
+  .obOverlay:has(.obFsDock:not(:empty)) { grid-template-columns: minmax(0,1fr) minmax(300px,26vw); grid-template-rows: minmax(0,1fr); }
+  .obFsDock:not(:empty) { max-height: unset; min-height: 0; background: #fff; border-left: 1px solid #bdc8d0; }
+}
+@media (max-width: 860px) {
+  .ob { display: flex; flex-direction: column; }
+  .obHead { padding: 8px; }
+  .obAct { align-items: stretch; gap: 6px; }
+  .obSearchRow { flex-direction: row; max-width: none; width: 100%; gap: 6px; align-items: center; }
+  .obBtnRow { justify-content: flex-end; flex-wrap: wrap; gap: 5px; }
+  .obBtnRow button { padding: 5px 10px; border-radius: 6px; }
+  .obSearch input { padding: 7px 9px; }
+  .obStage { display: block; min-height: 0; }
+  .obSvg { flex: none; width: 100%; height: auto; }
+  .obLegend { padding: 12px; }
+  .obLegHead small { width: auto; flex: 1 1 145px; }
+  .obChips { grid-template-columns: repeat(auto-fit,minmax(47px,1fr)); }
+  .obA21row { margin-top: 8px; padding-top: 8px; }
+  .obFsControls { gap: 5px; }
+  .fsTitle { font-size: 14px; }
+  .obFsCtrlBtn { font-size: 13px; padding-inline: 8px; }
+  .selectionDock .obCard, .selectionDock .obXfer { padding: 14px; }
+}
+@media (max-width: 370px) {
+  .obFsControls { padding-left: 7px; padding-right: 55px; }
+  .fsTitle { font-size: 12px; gap: 3px; }
+  .fsTitle svg { width: 15px; }
+  .obFsCtrlBtn { gap: 3px; padding-inline: 5px; }
+}

@@ -41,28 +41,28 @@ export const routeContextEn = {
     overview:
       'Simya A21 is a late-night autonomous bus that runs west from Dongdaemun along Jongno, through Sinchon and Hongdae, to Hapjeong. It links the historic city centre with the north-western nightlife districts.',
     routePattern:
-      'Service begins at 23:00 and continues until 03:40 the next morning. The bus turns around at Hapjeong station and returns to Dongdaemun, covering 40 stops on the round trip.',
+      'The listed first and last departures from the origin are 23:00 and 03:40 the next morning. The bus turns around at Hapjeong station and returns to Dongdaemun, covering 40 stops on the round trip.',
     keyStopIds: ['01037', '01016', '13023', '14016', '14012'],
     useCase:
-      'Covers late-night travel around Jongno, Sinchon and Hongdae. Service runs from 23:00 to 03:40, after the subway has stopped running.',
+      'Covers late-night travel around Jongno, Sinchon and Hongdae. Confirm current service before travelling.',
   },
   'cheonggye-a01': {
     overview:
-      'Cheonggye A01 is a 12-stop city-centre loop along the Cheonggyecheon stream, running from 청계광장 toward the Gwangjang Market area and back. It covers the waterside stretch between Cheonggye 1-ga and 5-ga.',
+      'Cheonggye A01 follows Cheonggyecheon from Cheonggye Plaza to Gwangjang Market. Its 4.8 km round trip serves 11 distinct stops.',
     routePattern:
-      'It is a true loop of 12 stops. It turns around at Cheonggye 5(o)-ga, Gwangjang market and returns to the same stop where it begins.',
+      'The bus turns at Cheonggye 5-ga near Gwangjang Market and returns to Cheonggye Plaza. The plaza appears twice in the stop sequence because it is both the first and last stop.',
     keyStopIds: ['02247', '02225', '01177', '01175'],
     useCase:
-      'Covers travel along the Cheonggyecheon and to Gwangjang Market. Service runs from 10:00 to 16:00 at 30-minute intervals.',
+      'The bus runs on weekdays except public holidays. Nine departures leave Cheonggye Plaza every 30 minutes from 19:00 to 23:00. The final run ends at 23:50. Travel is free for now. Tap a transit card when boarding. For Gwangjang Market, look for Cheonggye A01 at stop 02247 at Cheonggye Plaza. To return to the plaza, use stop 01177 at Cheonggye 5-ga near Gwangjang Market. The 23:50 time marks the end of the final run; it does not mean you can board at the plaza until then. This timetable does not give arrival times at intermediate stops.',
   },
   'dongjak-a01': {
     overview:
       'Dongjak A01 is an autonomous village bus running between the middle gate of Soongsil University and the back gate of Chung-Ang University, by way of Soongsil Univ. station and the Sangdo-dong hillside.',
     routePattern:
-      'The route serves 11 stops on its round trip. It turns around at Chung-Ang Univ. back gate and returns toward Soongsil University Middle Gate; the first and last stops share a name and differ only in direction.',
-    keyStopIds: ['20170', '20166', '20245', '20202'],
+      'The round trip serves 12 stops. On the return toward Soongsil University, look for stop 20244, then Kumyang Building (20235), then stop 20164.',
+    keyStopIds: ['20170', '20166', '20245', '20202', '20235'],
     useCase:
-      'Covers travel between the two campuses and along the Sangdo-dong slope. For trips between Soongsil University and Chung-Ang University, the route information lists a 25-minute headway alongside the stop sequence.',
+      'At Kumyang Building, use stop 20235 for Soongsil University. Near the university, board at 20170 toward Chung-Ang University. The return trip ends at a different stop, 20169.',
   },
   'dongdaemun-a01': {
     overview:

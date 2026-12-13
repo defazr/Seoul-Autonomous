@@ -1,9 +1,16 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import type { HubMapProps } from './HubMap';
+import {useLocale} from 'next-intl';
+import type {HubMapProps} from './HubMap';
 import styles from './HubMap.module.css';
 
-/** 지도 라이브러리는 클라이언트에서만, 허브 페이지에서만 로드한다 (SSR 없음 · 다른 페이지 번들 영향 0). */
-const HubMap = dynamic(() => import('./HubMap'), { ssr: false, loading: () => <div className={styles.map} aria-busy="true" /> });
-export default function HubMapLoader(props: HubMapProps) { return <HubMap {...props} />; }
+function Placeholder(){
+  const en=useLocale()==='en';
+  return <div className={styles.surface} aria-busy="true"><span className={styles.wait}>
+    {en?'Loading map. The boarding list is available.':'지도 준비 중입니다. 승차 목록은 바로 볼 수 있습니다.'}</span></div>;
+}
+const HubMap=dynamic(()=>import('./HubMap'),{ssr:false,loading:Placeholder});
+export default function HubMapLoader(props:HubMapProps){
+  return <HubMap key={props.center.join(',')} {...props}/>;
+}

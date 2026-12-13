@@ -3,7 +3,7 @@ import { routing } from '../../../i18n/routing';
 import { Link } from '../../../i18n/navigation';
 import { BulletRow } from '../../../components/how-to-ride/BulletRow';
 import { NIGHT_META } from '../../../lib/night-bus/data';
-import { getLatestVerifiedDate } from '../../../lib/routes';
+import { getCheonggyeNotice, getLatestVerifiedDate } from '../../../lib/routes';
 import { Crumbs } from '../../../components/v2/ui/Crumbs';
 import { PageHero } from '../../../components/v2/ui/PageHero';
 import { Section } from '../../../components/v2/ui/Section';
@@ -58,13 +58,17 @@ export default async function DataSourcePage({
   const tp = await getTranslations({ locale, namespace: 'pages' });
 
   // 필드별 출처(V6) — 날짜는 SSoT _meta 와 노선 확인일에서 넣는다
+  const cheonggye = getCheonggyeNotice();
   const rows: { key: string; url?: string; date?: string }[] = [
     { key: 'stops', url: NIGHT_META.stopsSource.url, date: NIGHT_META.stopsSource.snapshot },
     { key: 'schedule', url: NIGHT_META.scheduleSource.url, date: NIGHT_META.scheduleSource.revisedOn },
+    { key: 'originTimes', url: NIGHT_META.originReview.url, date: NIGHT_META.originReview.checkedOn },
+    { key: 'dongjakStop', url: 'https://data.seoul.go.kr/dataList/OA-1095/F/1/datasetView.do', date: NIGHT_META.originReview.checkedOn },
     { key: 'map' },
     { key: 'hubs', date: NIGHT_META.stopsSource.snapshot },
-    { key: 'auto', date: getLatestVerifiedDate() },
-    { key: 'stopNames' },
+    { key: 'auto', date: getLatestVerifiedDate('kakao_seoul_verified') },
+    ...(cheonggye ? [{ key: 'cheonggye', url: cheonggye.url, date: cheonggye.date }] : []),
+    { key: 'stopNames', url: 'https://data.seoul.go.kr/dataList/OA-12830/F/1/datasetView.do' },
     { key: 'fare' },
     { key: 'tiles' },
     { key: 'arrivals' },

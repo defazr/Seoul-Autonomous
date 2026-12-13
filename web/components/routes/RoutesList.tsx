@@ -1,5 +1,6 @@
 'use client';
 
+import { isHistoricalRoute } from '../../lib/v2/map-links';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { RouteListItem, RobotaxiListItem } from '../../lib/types/route';
@@ -72,9 +73,11 @@ export function RoutesList({ routes, services, locale }: RoutesListProps) {
   const showBus = filter === 'ALL' || filter === 'BUS';
   const showTaxi = filter === 'ALL' || filter === 'TAXI';
 
-  const filteredBus = showBus ? routes.filter((r) => matchRouteQuery(r, query)) : [];
+  const allMatches = showBus ? routes.filter((r) => matchRouteQuery(r, query)) : [];
+  const historical = allMatches.filter(r => isHistoricalRoute(r.id));
+  const filteredBus = allMatches.filter(r => !isHistoricalRoute(r.id));
   const filteredTaxi = showTaxi ? services.filter((s) => matchServiceQuery(s, query)) : [];
-  const total = filteredBus.length + filteredTaxi.length;
+  const total = allMatches.length + filteredTaxi.length;
 
   const filterOptions = [
     { value: 'ALL', label: t('filter.all') },
@@ -102,18 +105,32 @@ export function RoutesList({ routes, services, locale }: RoutesListProps) {
     return hour < 5;
   });
   const lateRoutes = routes.filter((r) => {
+    if (isHistoricalRoute(r.id)) return false;
     const fh = parseInt(r.firstBus.split(':')[0], 10);
     const lh = parseInt(r.lastBus.split(':')[0], 10);
     return fh >= 22 || lh >= 22;
   });
   const lateCount = lateRoutes.length + services.length;
 
-  function getTimeRange(rts: RouteListItem[]): string {
-    if (rts.length === 0) return '';
-    const times = rts.flatMap((r) => [r.firstBus, r.lastBus]);
-    const sorted = [...new Set(times)].sort();
-    return sorted.length === 1 ? sorted[0] : `${sorted[0]}\u2013${sorted[sorted.length - 1]}`;
+  function getTimeRange(rts: RouteListItem[], night = false): string {
+    if (!rts.length) return '';
+    const minutes = (time: string) => {
+      const [hours, mins] = time.split(':').map(Number);
+      return (hours + (night && hours < 12 ? 24 : 0)) * 60 + mins;
+    };
+    const times = rts.flatMap(route => [minutes(route.firstBus), minutes(route.serviceEnd ?? route.lastBus)]);
+    const first = Math.min(...times), end = Math.max(...times);
+    const display = (value: number) => {
+      const time = [Math.floor(value / 60) % 24, value % 60].map(n => String(n).padStart(2, '0')).join(':');
+      return value >= 1440 ? t('groups.nextDay', { time }) : time;
+    };
+    return first === end ? display(first) : `${display(first)}–${display(end)}`;
   }
+
+  const lateMeta = [
+    lateRoutes.length ? t('groups.lateBusMeta', { count: lateRoutes.length }) : '',
+    services.length ? t('groups.taxiServices', { count: services.length }) : '',
+  ].filter(Boolean).join(' · ');
 
   return (
     <div className={styles.container}>
@@ -125,8 +142,8 @@ export function RoutesList({ routes, services, locale }: RoutesListProps) {
 
       <div className={styles.controls}>
         <SegmentedControl options={filterOptions} value={filter} onChange={(v) => setFilter(v as Filter)} label={t('filterLabel')} />
-        <Pill tone="accent" dot on>
-          {filter === 'ALL'
+        <Pill tone="accent">
+          {!filteredBus.length && !filteredTaxi.length && historical.length ? (locale === 'ko' ? '이전 기록만 있음' : 'Past listings only') : filter === 'ALL'
             ? t('countAll', { busCount: filteredBus.length, robotaxiCount: filteredTaxi.length })
             : filter === 'BUS'
               ? t('countBus', { count: filteredBus.length })
@@ -149,7 +166,7 @@ export function RoutesList({ routes, services, locale }: RoutesListProps) {
               href="/routes/late-night"
               icon={<MoonStarIcon />}
               title={t('groups.lateNightTitle')}
-              meta={t('groups.meta', { count: lateCount, range: getTimeRange(lateRoutes) })}
+              meta={lateMeta}
             />
           )}
         </div>
@@ -190,6 +207,17 @@ export function RoutesList({ routes, services, locale }: RoutesListProps) {
             ))}
           </div>
         </>
+      )}
+
+      {historical.length > 0 && (
+        <section aria-labelledby="archived-heading" data-previous-routes>
+          <h2 className={styles.sectionLabel} id="archived-heading">
+            {locale === 'ko' ? '이전 노선 기록 · 현재 운행 미확인' : 'Past listings · Current service unconfirmed'}
+          </h2>
+          <div className={styles.list}>
+            {historical.map(route => <RouteCard key={route.id} route={route} locale={locale} />)}
+          </div>
+        </section>
       )}
 
       {total === 0 && (

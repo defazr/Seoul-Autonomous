@@ -40,7 +40,7 @@ a.chip:hover { filter: brightness(1.1); }
 .full { width: 100%; }
 
 /* ===== Pill ===== */
-.pill { display: inline-flex; gap: 6px; align-items: center; padding: 3px 8px; border-radius: var(--radius-pill); border: 1px solid var(--line-2); font-size: 11px; color: var(--fg-3); font-family: var(--font-mono); white-space: nowrap; }
+.pill { display: inline-flex; gap: 6px; align-items: center; padding: 3px 8px; border-radius: var(--radius-pill); border: 1px solid var(--line-2); font-size: 13px; color: var(--fg-2); font-family: var(--font-mono); white-space: nowrap; }
 .pillAccent { border-color: var(--accent-line); color: var(--accent); }
 .pillOk { border-color: rgba(79, 208, 138, 0.4); color: var(--ok); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3); display: inline-block; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06); flex: none; }

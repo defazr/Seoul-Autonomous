@@ -1,15 +1,25 @@
-.intro {
-  font-size: 15px;
-  line-height: 24px;
-  color: var(--fg-2);
-  margin: 0 0 24px;
+.mapSection { padding-top: 19px; }
+.mapHeading { margin-bottom: 16px; }
+.mapHeading nav { margin: 0 0 13px; }
+.mapTitle { display: flex; align-items: center; gap: 12px; }
+.mapTitle > span { display: grid; place-items: center; flex: none; width: 45px; height: 45px; color: #112a43; background: #deedf4; border-radius: 7px; }
+.mapTitle h1 { font-size: clamp(24px,3.4vw,43px); line-height: 1.18; letter-spacing: -.055em; word-break: keep-all; }
+.mapHeading > p { margin: 8px 0 0; color: #c4d2df; font-size: 15px; }
+.frame { background: #142039; border: 1px solid #3b4b63; border-radius: 14px; margin: 0 0 34px; }
+.frameCredit { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 18px; padding: 11px 16px; color: #bdcadb; border-top: 1px solid #35445b; font-size: 13px; line-height: 1.5; }
+.frameCredit strong { color: #e3edf3; font-size: 13px; }
+@media (max-width: 768px) {
+  .mapSection { padding-top: 11px; }
+  .mapHeading { margin-bottom: 12px; }
+  .mapHeading nav { margin-bottom: 8px; }
+  .mapTitle { gap: 8px; }
+  .mapTitle > span { width: 33px; height: 33px; }
+  .mapTitle svg { width: 22px; }
+  .mapTitle h1 { font-size: clamp(21px,5.6vw,31px); }
+  .mapHeading > p { font-size: 14px; line-height: 1.5; }
+  .frame { margin-inline: calc(-1 * var(--gutter) + 4px); border-radius: 9px; }
+  .frameCredit { padding: 10px 13px; }
 }
-/* ── 노선도 액자 (V5): 어두운 틀 안의 밝은 지도 ── */
-.frame { background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--radius-l); padding: 18px 18px 16px; margin: 4px 0 36px; box-shadow: var(--shadow-card); }
-.frameHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 24px; margin-bottom: 14px; }
-.frameLead { font-size: 14px; line-height: 1.6; color: var(--fg-2); margin: 6px 0 0; max-width: 70ch; }
-.frameMeta { font-size: 12px; line-height: 1.5; color: var(--fg-3); margin: 0; max-width: 42ch; }
-@media (max-width: 640px) { .frame { padding: 12px; border-radius: var(--radius); } .frameMeta { max-width: none; } }
 /* ── Notice box ── */
 .noticeBox {
   background-color: var(--bg-2);
@@ -93,7 +103,7 @@
   color: var(--fg);
 }
 .routeTag {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   padding: 2px 8px;
   border-radius: var(--radius-pill);

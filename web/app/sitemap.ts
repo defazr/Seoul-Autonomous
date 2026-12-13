@@ -33,12 +33,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   const entries: MetadataRoute.Sitemap = [];
+  const updates = getAllUpdates();
 
   for (const page of staticPages) {
     for (const locale of locales) {
       entries.push({
         url: `${SITE_URL}/${locale}${page.path}`,
-        lastModified: now,
+        lastModified: page.path === '' || page.path === '/updates'
+          ? updates.reduce((last, entry) => {
+              if (entry.customRender && locale !== 'ko') return last;
+              const modified = entry.dateModified ?? entry.date;
+              return modified > last ? modified : last;
+            }, now)
+          : now,
         changeFrequency: page.changeFrequency,
         priority: page.priority,
         alternates: {
@@ -56,7 +63,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     for (const locale of locales) {
       entries.push({
         url: `${SITE_URL}/${locale}/routes/${route.id}`,
-        lastModified: route.lastChecked,
+        lastModified: route.originReview?.checkedOn ?? route.lastChecked,
         changeFrequency: 'weekly' as const,
         priority: 0.7,
         alternates: {
@@ -89,7 +96,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
-  for (const update of getAllUpdates()) {
+  for (const update of updates) {
     if (update.customRender) {
       // ko 전용 글 — en alternate 없음
       entries.push({
@@ -121,15 +128,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const no of R3A_NIGHT_ROUTES) {
     entries.push({
       url: `${SITE_URL}/ko/night-bus/${no.toLowerCase()}`,
-      lastModified: nightBusDoc._meta.stopsSource.snapshot,
+      lastModified: no === 'N31' ? '2026-12-11' : nightBusDoc._meta.stopsSource.snapshot,
       changeFrequency: 'monthly' as const,
       priority: 0.7,
+      ...(no === 'N31' ? { alternates: { languages: { ko: `${SITE_URL}/ko/night-bus/n31`, en: `${SITE_URL}/en/night-bus/n31`, 'x-default': `${SITE_URL}/en/night-bus/n31` } } } : {}),
+    });
+    if (no === 'N31') entries.push({
+      url: `${SITE_URL}/en/night-bus/n31`, lastModified: '2026-12-11', changeFrequency: 'monthly', priority: 0.7,
+      alternates: { languages: { ko: `${SITE_URL}/ko/night-bus/n31`, en: `${SITE_URL}/en/night-bus/n31`, 'x-default': `${SITE_URL}/en/night-bus/n31` } },
     });
   }
 
   for (const slug of R3A_HUBS) {
-    entries.push({
-      url: `${SITE_URL}/ko/hubs/${slug}`,
+    for (const locale of locales) entries.push({
+      url: `${SITE_URL}/${locale}/hubs/${slug}`,
+      alternates: { languages: {
+        ko: `${SITE_URL}/ko/hubs/${slug}`, en: `${SITE_URL}/en/hubs/${slug}`, 'x-default': `${SITE_URL}/en/hubs/${slug}`,
+      } },
       lastModified: nightBusDoc._meta.stopsSource.snapshot,
       changeFrequency: 'monthly' as const,
       priority: 0.7,

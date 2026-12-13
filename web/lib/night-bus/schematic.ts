@@ -35,11 +35,12 @@ export function placeStopsOnMap(no: string, dirStops: NightStop[], anchors: Anch
   const outside = A.length ? A[0].i + (dirStops.length - 1 - A[A.length - 1].i) : dirStops.length;
   return { ticks, anchorsOnMap: A.map((a) => { const [x, y] = NODES[a.node]; return { node: a.node, x, y, idx: a.idx }; }), outside };
 }
-export function routeBBox(no: string, pad = 140): { x: number; y: number; w: number; h: number } {
+/** Detail view only. Preserve the line's own proportions, including north–south routes. */
+export function routeBBox(no: string, pad = 110): { x: number; y: number; w: number; h: number } {
   const pts = ROUTE_POLY[no]; if (!pts) return SCHEMATIC_VB;
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - Math.min(...xs) + pad * 2, h = Math.max(...ys) - Math.min(...ys) + pad * 2;
-  return { x: x0, y: y0, w: Math.max(w, h * 1.6), h: Math.max(h, w / 1.6) };
+  return { x: x0, y: y0, w, h };
 }
 export const shortName = (n: string) => (n === '서울역' ? n : n.replace(/역$/, ''));
 

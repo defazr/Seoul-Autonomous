@@ -45,7 +45,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
               const modified = entry.dateModified ?? entry.date;
               return modified > last ? modified : last;
             }, now)
-          : now,
+          : page.path === '/privacy' ? '2026-12-13' : now,
         changeFrequency: page.changeFrequency,
         priority: page.priority,
         alternates: {
@@ -128,7 +128,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const no of R3A_NIGHT_ROUTES) {
     entries.push({
       url: `${SITE_URL}/ko/night-bus/${no.toLowerCase()}`,
-      lastModified: no === 'N31' ? '2026-12-11' : nightBusDoc._meta.stopsSource.snapshot,
+      lastModified: no === 'N61' ? '2026-12-13' : no === 'N31' ? '2026-12-11' : nightBusDoc._meta.stopsSource.snapshot,
       changeFrequency: 'monthly' as const,
       priority: 0.7,
       ...(no === 'N31' ? { alternates: { languages: { ko: `${SITE_URL}/ko/night-bus/n31`, en: `${SITE_URL}/en/night-bus/n31`, 'x-default': `${SITE_URL}/en/night-bus/n31` } } } : {}),
@@ -145,7 +145,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       alternates: { languages: {
         ko: `${SITE_URL}/ko/hubs/${slug}`, en: `${SITE_URL}/en/hubs/${slug}`, 'x-default': `${SITE_URL}/en/hubs/${slug}`,
       } },
-      lastModified: nightBusDoc._meta.stopsSource.snapshot,
+      lastModified: slug === 'gangnam-station' ? '2026-12-13' : nightBusDoc._meta.stopsSource.snapshot,
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     });

@@ -3,7 +3,7 @@ import type { LegalDocument } from '../../lib/types/legal';
 const document: LegalDocument = {
   title: '개인정보처리방침',
   effectiveDate: '2026-06-30',
-  lastUpdated: '2026-06-30',
+  lastUpdated: '2026-12-13',
   sections: [
     {
       title: '1. 적용 대상',
@@ -112,10 +112,10 @@ const document: LegalDocument = {
         'Google을 포함한 제3자 광고 제공업체가 광고를 제공할 수 있습니다.',
         '광고 제공 과정에서 제3자가 브라우저 또는 기기에 쿠키를 설정하거나 기존 쿠키를 읽을 수 있습니다.',
         '웹 비콘, IP 주소 또는 유사한 기술이 광고 제공과 성과 측정에 사용될 수 있습니다.',
-        '이용자의 이전 방문 정보 등을 바탕으로 맞춤 광고 또는 비맞춤 광고가 표시될 수 있습니다.',
+        'Google과 광고 파트너는 광고 쿠키를 사용해 이 사이트와 다른 웹사이트의 방문 기록을 바탕으로 맞춤 광고를 게재할 수 있습니다. 비맞춤 광고도 표시될 수 있습니다.',
       ],
       paragraphsAfter: [
-        '이용자는 Google 광고 설정(https://adssettings.google.com)에서 광고 개인 최적화 사용 여부를 관리할 수 있습니다. Google 의 광고 쿠키 사용 방식은 https://policies.google.com/technologies/ads 에, 제3자 광고 쿠키 전반의 선택 해제는 https://www.aboutads.info/choices 에 안내되어 있습니다.',
+        '이용자는 Google 광고 설정(https://adssettings.google.com)에서 광고 개인 최적화 사용 여부를 관리할 수 있습니다. Google의 광고 쿠키 사용 방식은 https://policies.google.com/technologies/ads 에, 제3자 광고 쿠키 전반의 선택 해제는 https://www.aboutads.info/choices 에 안내되어 있습니다.',
         '유럽경제지역(EEA), 영국, 스위스 등 일부 지역의 이용자에게는 관련 규정과 서비스 설정에 따라 지역별 동의 메시지가 표시될 수 있습니다.',
       ],
     },
@@ -136,8 +136,10 @@ const document: LegalDocument = {
       ],
     },
     {
-      title: '12. 외부 서비스 링크',
+      title: '12. 승차 위치 지도와 외부 링크',
       paragraphs: [
+        '홍대입구역·강남역·동대문역 승차 안내에서 지도를 표시할 때 브라우저가 네이버 지도에 지도 자료를 요청합니다. 네이버 지도를 사용할 수 없으면 OpenFreeMap에 대체 지도 자료를 요청할 수 있습니다.',
+        '외부 링크를 누르지 않아도 이 과정에서 이용자의 IP 주소와 요청한 지도 범위가 해당 서비스에 전달될 수 있습니다. 지도가 열리지 않아도 정류장 목록에서 번호와 방면을 확인하고 출발지를 설정할 수 있습니다.',
         'Seoul Autonomous에는 네이버지도, 카카오맵 또는 그 밖의 외부 웹사이트로 이동하는 링크가 포함될 수 있습니다.',
         '외부 링크를 선택하면 해당 제3자 서비스의 웹사이트나 앱으로 이동하며, 그 이후의 정보 처리는 해당 서비스의 개인정보처리방침과 이용약관에 따릅니다.',
         'Seoul Autonomous는 제3자 서비스가 독립적으로 수행하는 정보 처리에 관여하거나 이를 통제하지 않습니다.',

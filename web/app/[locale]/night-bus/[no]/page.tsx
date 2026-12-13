@@ -110,6 +110,22 @@ export default async function NightRoutePage({ params }: { params: Promise<{ loc
       <div className="v2-wrap v2-body">
 
       {route.no === 'N31' && <N31BoardingGuide route={route} locale={locale} />}
+      {route.no === 'N61' && (
+        <section className={styles.section} aria-labelledby="n61-gangnam">
+          <h2 id="n61-gangnam" className={styles.h2}>강남역에서 노원역으로 가려면 어느 쪽에서 타나요?</h2>
+          <p className={styles.note}>N61 상계동 방면은 강남역 8번 출구에 먼저 서고 1번 출구로 갑니다. 아래 두 곳 중 가까운 정류장을 골라 표지판 번호를 확인하세요.</p>
+          <div className={styles.hubs}>
+            <Link className={styles.hubLink} href="/hubs/gangnam-station#stop-22339">8번 출구 · 22339 위치 보기 →</Link>
+            <Link className={styles.hubLink} href="/hubs/gangnam-station#stop-23287">1번 출구 · 23287 위치 보기 →</Link>
+          </div>
+          <p className={styles.note}>이미 12번 출구 쪽 23284에 있다면 N13 상계동 방면도 노원역 5번 출구(11255)에 섭니다. 이곳의 N61은 9번 출구(22167)를 거쳐 교대역·신림역 쪽으로 갑니다.</p>
+          <p className={styles.note}>양천공영차고지에서 막차가 출발하는 시각은 {route.official.lastBus}입니다. 강남역에서 탈 수 있는 시각은 해당 정류장 전광판에서 확인하세요.</p>
+          <p className={styles.note}>
+            서울 열린데이터광장 · <a className={styles.mapLink} href="https://data.seoul.go.kr/dataList/OA-1095/F/1/datasetView.do">정류장 순서</a> · <a className={styles.mapLink} href="https://data.seoul.go.kr/dataList/OA-15066/F/1/datasetView.do">기점 출발 시각</a><br />
+            위 승차 안내는 2026년 11월 2일 자료를 12월 13일에 대조했습니다.
+          </p>
+        </section>
+      )}
 
       {ed && (
         <section className={styles.section} aria-labelledby="when-title">

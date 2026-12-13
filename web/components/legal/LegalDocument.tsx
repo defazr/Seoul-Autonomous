@@ -5,10 +5,31 @@ import type {
 } from '../../lib/types/legal';
 import styles from './LegalDocument.module.css';
 
+const privacyLinks = new Set([
+  'https://adssettings.google.com',
+  'https://policies.google.com/technologies/ads',
+  'https://www.aboutads.info/choices',
+]);
+
+function renderLinks(text: string) {
+  if (!text.includes('https://')) return text;
+
+  // Keep enclosing parentheses and sentence punctuation outside the link.
+  return text.split(/(https:\/\/[^\s)]+?)(?=\)|[.,]?(?:\s|$))/).map((part, i, parts) => {
+    const before = parts[i - 1];
+    if (!privacyLinks.has(part) || (before && !/[\s(]$/.test(before))) return part;
+    return (
+      <a key={i} href={part} className={styles.policyLink} referrerPolicy="no-referrer">
+        {part}
+      </a>
+    );
+  });
+}
+
 function renderBoldText(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*)/);
   if (parts.length === 1) {
-    return <span className={styles.body}>{text}</span>;
+    return <span className={styles.body}>{renderLinks(text)}</span>;
   }
   return (
     <span className={styles.body}>
@@ -16,11 +37,11 @@ function renderBoldText(text: string) {
         if (part.startsWith('**') && part.endsWith('**')) {
           return (
             <strong key={i} className={styles.bold}>
-              {part.slice(2, -2)}
+              {renderLinks(part.slice(2, -2))}
             </strong>
           );
         }
-        return <span key={i}>{part}</span>;
+        return <span key={i}>{renderLinks(part)}</span>;
       })}
     </span>
   );

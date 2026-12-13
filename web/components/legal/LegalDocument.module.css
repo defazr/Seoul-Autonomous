@@ -68,6 +68,13 @@
   font-weight: 600;
 }
 
+.policyLink {
+  color: var(--accent-lo);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+}
+
 /* Ordered list */
 .orderedList {
   margin: 4px 0 8px;

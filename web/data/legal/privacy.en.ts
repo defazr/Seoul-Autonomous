@@ -3,7 +3,7 @@ import type { LegalDocument } from '../../lib/types/legal';
 const document: LegalDocument = {
   title: 'Privacy Policy',
   effectiveDate: '2026-06-30',
-  lastUpdated: '2026-06-30',
+  lastUpdated: '2026-12-13',
   sections: [
     {
       title: '1. Scope',
@@ -109,7 +109,7 @@ const document: LegalDocument = {
         'Third-party advertising providers, including Google, may serve ads.',
         'As part of serving ads, third parties may set cookies on a browser or device or read existing cookies.',
         'Web beacons, IP addresses, or similar technologies may be used to serve ads and measure their performance.',
-        'Personalized or non-personalized ads may be displayed based on information such as previous visits.',
+        'Google and its advertising partners may use advertising cookies to personalize ads based on visits to this and other websites. Non-personalized ads may also appear.',
       ],
       paragraphsAfter: [
         'Users can manage ad personalization at Google Ads Settings (https://adssettings.google.com). How Google uses cookies in advertising is described at https://policies.google.com/technologies/ads, and opt-outs for third-party advertising cookies in general are available at https://www.aboutads.info/choices.',
@@ -131,8 +131,10 @@ const document: LegalDocument = {
       ],
     },
     {
-      title: '12. Links to External Services',
+      title: '12. Boarding Maps and External Links',
       paragraphs: [
+        'To display the boarding maps for Hongdae, Gangnam and Dongdaemun, your browser requests map resources from NAVER Maps. If NAVER Maps is unavailable, your browser may request a map from OpenFreeMap.',
+        'These requests can send your IP address and the requested map area to the map provider even if you never follow an external link. If neither map loads, you can still check stop numbers and directions and set a starting point from the stop list.',
         'Seoul Autonomous may include links to external services such as Naver Map, Kakao Map, or other websites.',
         "Selecting an external link takes the user to the third party's website or application. Any subsequent processing of information is governed by that third party's privacy policy and terms.",
         'Seoul Autonomous does not control information processing independently performed by those third-party services.',

@@ -96,6 +96,41 @@ export default async function HubPage({ params }: { params: Promise<{ locale: st
               <li key={h.slug}>{copy(h.nameKo,h.nameEn)}<span>{h.routes.filter(no => hub.routes.includes(no)).join(' · ')}</span></li>)}</ul>
           </details>}
         </section>}
+        {slug === 'gangnam-station' && (
+          <section className={styles.section} aria-labelledby="gangnam-trips">
+            <h2 id="gangnam-trips" className={styles.h2}>{copy('강남역에서 노원역으로 갈 때', 'From Gangnam to Nowon Station')}</h2>
+            <p className={styles.note}>{copy(
+              '1번 출구 쪽 23287에서는 N61을, 12번 출구 쪽 23284에서는 N13을 타세요. 두 곳 모두 상계동 방면을 확인하고 노원역 5번 출구(11255)에서 내리면 됩니다.',
+              'Take the N61 at Exit 1 (23287) or the N13 at Exit 12 (23284). Look for 상계동 (Sanggye-dong) on the bus. Both routes stop at Nowon Station, Exit 5 (11255).'
+            )}</p>
+            <p className={styles.note}>{copy(
+              '12번 출구에서 N61을 타면 교대역 쪽으로 갑니다. 노원역으로 가는 다른 승차점은 8번 출구 쪽 22339(N61)와 중앙차로 지하철2호선강남역 22012(N13)입니다.',
+              'The N61 at Exit 12 heads the other way, toward 신정동 (Sinjeong-dong). For Nowon, you can also take the N61 at Exit 8 (22339) or the N13 at the median stop 22012.'
+            )}</p>
+            <ul className={styles.related}>
+              <li><Link href="/?fromStop=23287">{copy('1번 출구 23287에서 출발', 'Start at Exit 1 · 23287')} →</Link></li>
+              <li><Link href="/?fromStop=23284">{copy('12번 출구 23284에서 출발', 'Start at Exit 12 · 23284')} →</Link></li>
+            </ul>
+            <p className={styles.note}>
+              <a className={styles.mail} href="https://data.seoul.go.kr/dataList/OA-1095/F/1/datasetView.do">{copy('서울 열린데이터광장 · N61·N13 정류장 순서', 'Seoul Open Data · N61 and N13 stop order')}</a><br />
+              {copy('2026년 11월 2일 자료 · 2026년 12월 13일 대조', 'Data from 2 November 2026 · checked on 13 December 2026')}
+            </p>
+          </section>
+        )}
+        {slug === 'gangnam-station' && (
+          <section className={styles.section} aria-labelledby="gangnam-firefly">
+            <h2 id="gangnam-firefly" className={styles.h2}>{copy('명동·홍대에 가는 반딧불이01은 어디서 타나요?', 'Taking Firefly 01 to Myeong-dong or Hongdae?')}</h2>
+            <p className={styles.note}>{copy(
+              '중앙차로의 22010에서 출발합니다. 이름이 같은 22009는 돌아오는 버스가 운행을 마치는 곳입니다.',
+              'Board at stop 22010 in the median. The return service ends at 22009, which has the same stop name.'
+            )}</p>
+            <ul className={styles.related}><li><Link href="/updates/firefly-01">{copy('반딧불이01 출발 시각과 정류장 보기', 'Firefly 01 departures and stops')} →</Link></li></ul>
+            <p className={styles.note}>
+              <a className={styles.mail} href="https://www.seoul.go.kr/news/news_report.do?nttNo=471105">{copy('서울시 반딧불이01 운행 안내', 'City of Seoul · Firefly 01 notice (Korean)')}</a><br />
+              {copy('2026년 11월 26일 발표 · 2026년 12월 13일 대조', 'Published 26 November 2026 · checked on 13 December 2026')}
+            </p>
+          </section>
+        )}
         <section className={styles.section} aria-labelledby="src-title">
           <h2 id="src-title" className={styles.h2}>{copy('교통 정보 출처', 'Sources')}</h2>
           <ul className={styles.sources}>

@@ -10,9 +10,23 @@ import { Section } from '../../../../components/v2/ui/Section';
 import { breadcrumbJsonLd } from '../../../../lib/seo/jsonld';
 import { buildPageMetadata } from '../../../../lib/seo/metadata';
 import { koSpans } from '../../../../lib/v2/ko-spans';
+import { SITE_URL } from '../../../../lib/seo/config';
+import { ShelterHours } from '../../../../components/updates/ShelterHours';
+import { ShelterStops, WinterSources } from '../../../../components/updates/ShelterStops';
 import { FireflyStops } from '../../../../components/updates/FireflyStops';
 import { NightBusMapLaunch, nightBusMapFaqJsonLd } from '../../../../components/updates/NightBusMapLaunch';
 import styles from './page.module.css';
+
+function winterImage(locale: string) {
+  return {
+    url: `${SITE_URL}/og/winter-bus-shelters-${locale}.png`,
+    alt: locale === 'ko'
+      ? '새벽 2시 서울에서 심야버스를 기다릴 때 살펴볼 스마트쉼터와 온열의자'
+      : 'A Seoul bus shelter at 2 a.m. in winter',
+    width: 1200,
+    height: 630,
+  };
+}
 
 export function generateStaticParams() {
   const updates = getAllUpdates();
@@ -41,7 +55,6 @@ export async function generateMetadata({
 
   // ko 전용 글은 hreflang ko self만 (en/x-default 제거)
   if (entry.customRender) {
-    const { SITE_URL } = await import('../../../../lib/seo/config');
     const koUrl = `${SITE_URL}/ko/updates/${slug}`;
     return {
       title: entry.titleKo,
@@ -65,13 +78,19 @@ export async function generateMetadata({
     };
   }
 
-  return buildPageMetadata({
+  const metadata = buildPageMetadata({
     locale,
     path: `/updates/${slug}`,
     title: locale === 'ko' ? entry.titleKo : entry.titleEn,
     description: locale === 'ko' ? entry.summaryKo : entry.summaryEn,
     type: 'article',
   });
+  if (slug === 'winter-bus-shelters') {
+    const image = winterImage(locale);
+    metadata.openGraph = { ...metadata.openGraph, images: [image] };
+    metadata.twitter = { ...metadata.twitter, images: [image] };
+  }
+  return metadata;
 }
 
 function formatDate(dateStr: string, isKo: boolean): string {
@@ -178,7 +197,9 @@ export default async function UpdateDetailPage({
             },
             publisher: { '@type': 'Organization', name: 'Seoul Autonomous', logo: { '@type': 'ImageObject', url: 'https://seoulautonomous.com/icon.png' } },
             mainEntityOfPage: `https://seoulautonomous.com/${locale}/updates/${entry.slug}`,
-            image: 'https://seoulautonomous.com/og/seoul-autonomous-og.jpg',
+            image: slug === 'winter-bus-shelters'
+              ? winterImage(locale).url
+              : 'https://seoulautonomous.com/og/seoul-autonomous-og.jpg',
           }),
         }}
       />
@@ -279,6 +300,17 @@ export default async function UpdateDetailPage({
               <p key={j} className={styles.paragraph}>{isKo ? p : koSpans(p)}</p>
             ))}
             {sec.boardingTable === 'firefly-01' && <FireflyStops isKo={isKo} />}
+            {sec.boardingTable === 'shelter-hours' && (
+              <>
+                <p className={styles.sectionLinks}>
+                  <a className={styles.sectionLink} href="#find-winter-shelter">
+                    {isKo ? '근처 기후동행쉼터 찾기' : 'Find a warming space nearby'} ↓
+                  </a>
+                </p>
+                <ShelterHours isKo={isKo} />
+              </>
+            )}
+            {sec.boardingTable === 'shelter-stops' && <ShelterStops isKo={isKo} />}
             {sec.bullets && (
               <ul className={styles.infoList}>
                 {(isKo ? sec.bullets.ko : sec.bullets.en).map((item, j) => (
@@ -338,6 +370,8 @@ export default async function UpdateDetailPage({
             </section>
           </>
         )}
+
+        {slug === 'winter-bus-shelters' && <WinterSources isKo={isKo} />}
 
         {entry.sourceUrl && (
           <a

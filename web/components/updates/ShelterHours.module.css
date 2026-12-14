@@ -1,0 +1,81 @@
+.chart {
+  margin: 20px 0 0;
+  color: var(--fg-2);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.key, .key span, .row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.key {
+  background: var(--bg-2);
+  padding: 10px 12px;
+}
+.key span { align-items: center; gap: 8px; }
+.key span::before {
+  content: '';
+  width: 20px;
+  border-top: 8px solid var(--fg-2);
+}
+.key span:last-child::before {
+  width: 0;
+  height: 16px;
+  border-top: none;
+  border-left: 3px solid var(--lamp);
+}
+.axis {
+  display: grid;
+  grid-template-columns: 1fr repeat(3, 2fr) 1fr;
+  text-align: center;
+  padding-top: 12px;
+  font: 500 13px/1.5 var(--font-mono);
+}
+.axis span:first-child { text-align: left; }
+.axis span:last-child { text-align: right; }
+.row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.row dt { color: var(--fg); font-size: 15px; font-weight: 600; }
+.hours { font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.detail { flex: 0 0 100%; min-width: 0; }
+.detail strong { color: var(--lamp); margin-right: 4px; font-variant-numeric: tabular-nums; }
+.track {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  position: relative;
+  margin: 8px 0 10px;
+  height: 12px;
+  background: var(--bg-4);
+}
+.track span { background: var(--fg-2); }
+.track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to left, var(--bg) 1px, transparent 1px) 0 0 / calc(100% / 24) 100%;
+}
+.track::after {
+  content: '';
+  position: absolute;
+  left: calc(100% * 2 / 24);
+  transform: translateX(-50%);
+  top: -4px;
+  bottom: -4px;
+  border-left: 3px solid var(--lamp);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+@media (min-width: 640px) {
+  .hours { margin-left: auto; }
+}
+@media (max-width: 639px) {
+  .row dt { flex-basis: 100%; }
+}
+@media (forced-colors: active) {
+  .track span { background: CanvasText; forced-color-adjust: none; }
+  .track::after { outline: 2px solid Canvas; }
+}

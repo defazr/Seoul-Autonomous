@@ -4,7 +4,7 @@
  * (Robotaxi Freshness에서 도입 — 공지형 기사는 기존 sections 를 그대로 쓴다.)
  */
 export type ArticleSection = {
-  boardingTable?: 'firefly-01';
+  boardingTable?: 'firefly-01' | 'shelter-hours' | 'shelter-stops';
   heading: { en: string; ko: string };
   paragraphs: { en: string[]; ko: string[] };
   bullets?: { en: string[]; ko: string[] };

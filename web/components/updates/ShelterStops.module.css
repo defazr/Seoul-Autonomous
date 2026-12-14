@@ -28,7 +28,24 @@
   font: 600 16px/1.5 var(--font-mono);
   color: var(--fg);
 }
-.shelter span:last-child { font-size: 14px; }
+.shelter > span:last-child { font-size: 14px; }
+.place .pin {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 46px;
+  min-width: 50px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.place .pin strong { color: inherit; }
+.pin:hover strong, .pin:focus-visible strong { text-decoration: underline; }
+.pin:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .caption {
   margin: 12px 0 6px;
   padding-top: 12px;
@@ -37,7 +54,7 @@
 }
 .ride {
   display: grid;
-  grid-template-columns: max-content 1fr max-content;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
   align-items: baseline;
   gap: 2px 12px;
 }
@@ -45,7 +62,7 @@
 .match, .other { font-size: 13px; font-weight: 600; }
 .match { color: var(--accent); }
 .other { color: var(--lamp); }
-.find { margin: -12px 0 32px; gap: 4px 20px; }
+.find { margin: 8px 0 0; gap: 4px 20px; }
 .find a, .sources a {
   display: inline-block;
   color: var(--accent);
@@ -59,7 +76,8 @@
 .sources li + li { border-top: 1px solid var(--line); }
 @media (max-width: 640px) {
   .place { padding: 14px; }
-  .ride { grid-template-columns: max-content 1fr; }
-  .ride span:last-child { grid-column: 2; }
-  .shelter span:last-child { flex-basis: 100%; }
+  .ride { grid-template-columns: max-content minmax(0, 1fr); }
+  .ride > :is(.pin, strong) { grid-row: 1 / span 2; align-self: start; }
+  .ride > span { grid-column: 2; }
+  .shelter > span:last-child { flex-basis: 100%; }
 }

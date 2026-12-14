@@ -15,12 +15,14 @@ const winterBusShelters: UpdateEntry = {
       heading: { ko: '중구는 새벽 1시, 은평구는 자정까지', en: 'Shelters close at 1 a.m. in Jung-gu and midnight in Eunpyeong-gu' },
       paragraphs: {
         ko: [
-          '새벽 2시는 두 지역 모두 평소 운영시간 밖입니다. 이때는 근처에 기후동행쉼터로 지정된 CU가 있는지 먼저 확인해 보세요. 중구의 운영시간은 오전 5시부터 다음 날 새벽 1시까지입니다. 새벽 1시 이후에는 한 번 나가면 다시 들어갈 수 없습니다.',
-          '은평구는 오전 4시부터 자정까지 운영합니다. 과거에는 한파특보 때 24시간 열었지만, 11월 13일 구의회에서 올겨울부터는 지점별로 운영을 달리하겠다고 밝혔습니다. 특보가 내려진 날에도 이용할 쉼터의 안내를 확인하세요.',
+          '새벽 2시에는 중구와 은평구 스마트쉼터 모두 평소 운영시간이 끝난 뒤입니다. 스마트쉼터는 버스정류장 옆에 마련된 실내 대기실입니다. 냉난방과 공기 정화 설비가 있고, 지점에 따라 휴대전화 충전, 공공 와이파이, 버스 도착 안내도 이용할 수 있습니다.',
+          '중구는 오전 5시부터 다음 날 새벽 1시까지 문을 엽니다. 새벽 1시 이후에는 한 번 나가면 다시 들어갈 수 없습니다.',
+          '은평구의 2026~2027년 한파종합대책 안내에는 평소 오전 4시부터 자정까지, 한파특보 때는 24시간 운영한다고 나옵니다. 다만 11월 13일 은평구의회에서 담당 과장은 올겨울부터 지점별로 운영을 달리할 방침이라고 밝혔습니다. 특보가 있어도 출발 전에 해당 지점의 운영시간을 확인하세요.',
         ],
         en: [
-          'At 2 a.m., smart shelters in both districts are normally closed. Look for a nearby CU store designated as a warming space. In Jung-gu, they open at 5 a.m. and close at 1 a.m. the next day. If you step out after 1 a.m., you cannot get back in.',
-          'Eunpyeong-gu usually opens its shelters from 4 a.m. to midnight. In past winters, shelters stayed open around the clock during cold wave alerts. On 13 November, district officials told the council that arrangements would vary by location. Check the notice at your shelter even during an alert.',
+          'At 2 a.m., smart bus shelters in Jung-gu and Eunpyeong-gu are normally closed. A smart shelter is an indoor waiting area by a bus stop with heating, air conditioning and air filtration. Some also offer phone charging, public Wi-Fi and bus arrival displays.',
+          'In Jung-gu, shelters open at 5 a.m. and close at 1 a.m. the next day. If you step outside after 1 a.m., you cannot get back in.',
+          'Eunpyeong-gu’s 2026–27 winter guide lists regular hours of 4 a.m. to midnight and 24-hour access during cold wave alerts. However, on 13 November a district official told the council that hours would vary by location this winter. Check your specific shelter before setting out, even during an alert.',
         ],
       },
       boardingTable: 'shelter-hours',
@@ -29,10 +31,10 @@ const winterBusShelters: UpdateEntry = {
       heading: { ko: '명동·을지로·DDP에서 반딧불이01을 탄다면', en: 'Catching Firefly 01 near Myeong-dong, Euljiro or DDP' },
       paragraphs: {
         ko: [
-          '쉼터가 보이는 쪽에 원하는 방면의 버스가 서지 않을 수 있습니다. 목적지에 맞는 정류소 번호를 찾아 표지판의 다섯 자리 숫자와 대조하세요.',
+          'DDP 앞 쉼터에서 기다리더라도 반딧불이01을 타려면 정류소를 옮겨야 합니다. 아래에서 목적지 방면의 번호를 누르면 카카오맵에 승차 위치가 표시됩니다. 현장 표지판의 다섯 자리 번호와 대조하세요.',
         ],
         en: [
-          'Your bus may stop on the other side of the street from the shelter. Find your direction below and match the five digits on the bus stop sign before you wait.',
+          'If you wait at the shelter in front of DDP, you will need to move to another stop for Firefly 01. Tap the stop ID for your direction to see the boarding point in Kakao Map. Match all five digits to the sign at the stop.',
         ],
       },
       boardingTable: 'shelter-stops',
@@ -44,14 +46,13 @@ const winterBusShelters: UpdateEntry = {
       heading: { ko: '연신내역과 구산역에서 N75 타는 곳', en: 'Where to board the N75 at Yeonsinnae and Gusan' },
       paragraphs: {
         ko: [
-          '연신내역 로데오거리 쉼터에서 기다린다면 길을 건너기 전에 정류소 번호부터 보세요. ‘연신내역.로데오거리’라는 이름의 N75 정류소가 두 곳입니다. 신림 방면은 12203, 진관동 방면은 12184입니다.',
-          '구산역에서 쉼터를 이용한 뒤 신림 방면 N75를 타려면 4번 출구 쪽에서 12205를 찾으세요. 같은 방면 버스가 다음에 서는 12206은 3번 출구 쪽 ‘구산역3번출구.예일여고’입니다.',
+          '연신내역에서는 같은 이름의 두 정류소에서 버스가 반대 방향으로 갑니다. 구산역에서는 신림 방면 버스가 4번 출구 쪽에 먼저 서고 3번 출구 쪽에 이어서 섭니다. 아래 번호를 누르면 N75 승차 위치를 볼 수 있습니다. 쉼터가 어느 정류소 쪽에 있는지는 확인되지 않았습니다.',
         ],
         en: [
-          'If you wait at the shelter near Yeonsinnae’s Rodeo Street, check the stop ID before crossing the road. Two N75 stops share the name 연신내역.로데오거리. Use 12203 for Sillim or 12184 for Jingwan-dong.',
-          'After using a shelter near Gusan Station, look for stop 12205 by Exit 4 to board the N75 toward Sillim. The next stop in the same direction is 12206 by Exit 3, marked 구산역3번출구.예일여고.',
+          'At Yeonsinnae, two stops with the same name serve opposite directions. At Gusan, buses toward Sillim stop by Exit 4 first, then by Exit 3. Tap an ID to see where to board the N75. We could not confirm which stop is closest to each shelter.',
         ],
       },
+      boardingTable: 'shelter-n75',
       links: [
         { href: '/#ask', label: { ko: '올빼미버스 경로 찾기', en: 'Plan an Owl Bus trip' } },
         { href: '/night-bus-map', label: { ko: '올빼미버스 노선도', en: 'Owl Bus route guide' } },
@@ -72,12 +73,26 @@ const winterBusShelters: UpdateEntry = {
       heading: { ko: '밤에 문을 여는 CU 기후동행쉼터 찾기', en: 'How to find a CU store with a 24-hour warming space' },
       paragraphs: {
         ko: [
-          '서울안전누리에서 ‘기후동행쉼터’를 열고 ‘내 주변 찾아보기’를 선택하세요. 지도에 CU 편의점이 보이면 해당 지점을 눌러 주소와 운영시간을 확인하세요.',
-          '서울시가 기후동행쉼터로 지정한 CU만 해당합니다. 겨울철인 11월부터 이듬해 3월까지는 24시간 운영이 원칙이지만 점포 사정에 따라 시간이 달라질 수 있습니다.',
+          '서울안전누리에서 확인한 서울 시내 CU 기후동행쉼터는 16곳입니다(2026년 12월 14일 확인). 방문하려는 지점이 지정 점포인지 먼저 확인하세요.',
+          '아래 ‘기후동행쉼터 지도’에서 ‘내 주변 찾아보기’를 선택하고 CU 지점을 눌러 보세요. 동절기인 11월부터 이듬해 3월까지는 24시간 운영이 원칙이지만 점포 사정에 따라 달라질 수 있습니다. 출발 전에 해당 지점의 운영시간을 확인하세요.',
         ],
         en: [
-          'On Seoul Safety Nuri, open 기후동행쉼터 (climate shelters), then select 내 주변 찾아보기 (find nearby). Tap a CU convenience store on the map to check the branch name, address and hours.',
-          'Only designated CU branches offer this space. Seoul lists them as open 24 hours during the winter season from November through March. Check the branch before you go, as hours can change.',
+          'Seoul Safety Nuri listed 16 CU convenience stores in Seoul as designated climate shelters on 14 December 2026. Only those branches offer this service.',
+          'Open “Find a climate shelter” below, select 내 주변 찾아보기 (find nearby), then tap a CU branch. Designated stores normally offer round-the-clock access from November through March. Check the listing and hours before you go, as individual stores may vary.',
+        ],
+      },
+      boardingTable: 'shelter-finder',
+    },
+    {
+      heading: { ko: '버스가 도착하기 전에 어디로 나가야 할까?', en: 'Where should you be when the bus arrives?' },
+      paragraphs: {
+        ko: [
+          '심야에는 탈 버스의 방면과 정류소 번호부터 정하고 그 정류소의 도착 안내를 확인하는 편이 좋습니다. DDP 앞 02174에서 보는 도착 안내로는 홍대 방면 반딧불이01이 02171에 언제 올지 판단하기 어렵습니다.',
+          '쉼터와 승차점 사이에 횡단보도가 있으면 신호를 기다릴 시간도 필요합니다. 버스가 곧 도착한다면 승차점에서 기다리는 편이 낫습니다. 새벽에는 온열의자도 꺼져 있을 수 있습니다.',
+        ],
+        en: [
+          'First choose your direction and stop ID, then check arrivals for that stop. At DDP, the display at shelter stop 02174 may not tell you when the Hongdae-bound Firefly 01 will reach stop 02171.',
+          'Allow time for a pedestrian signal if you need to cross the road. If your bus is due soon, wait at the boarding point. Keep in mind that seat heating may be off overnight.',
         ],
       },
     },

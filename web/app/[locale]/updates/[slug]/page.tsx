@@ -12,7 +12,7 @@ import { buildPageMetadata } from '../../../../lib/seo/metadata';
 import { koSpans } from '../../../../lib/v2/ko-spans';
 import { SITE_URL } from '../../../../lib/seo/config';
 import { ShelterHours } from '../../../../components/updates/ShelterHours';
-import { ShelterStops, WinterSources } from '../../../../components/updates/ShelterStops';
+import { WinterFinder, ShelterN75Stops, ShelterStops, WinterSources } from '../../../../components/updates/ShelterStops';
 import { FireflyStops } from '../../../../components/updates/FireflyStops';
 import { NightBusMapLaunch, nightBusMapFaqJsonLd } from '../../../../components/updates/NightBusMapLaunch';
 import styles from './page.module.css';
@@ -294,7 +294,7 @@ export default async function UpdateDetailPage({
       <div className={styles.body}>
         {/* 콘텐츠형 기사: 명사형 고유 소제목 섹션. 공지형 고정 라벨을 쓰지 않는다. */}
         {entry.articleSections?.map((sec, i) => (
-          <section key={i} className={styles.section}>
+          <section key={i} className={styles.section} id={sec.boardingTable === 'shelter-finder' ? 'find-winter-shelter' : undefined}>
             <h2 className={styles.h2}>{isKo ? sec.heading.ko : sec.heading.en}</h2>
             {(isKo ? sec.paragraphs.ko : sec.paragraphs.en).map((p, j) => (
               <p key={j} className={styles.paragraph}>{isKo ? p : koSpans(p)}</p>
@@ -311,6 +311,8 @@ export default async function UpdateDetailPage({
               </>
             )}
             {sec.boardingTable === 'shelter-stops' && <ShelterStops isKo={isKo} />}
+            {sec.boardingTable === 'shelter-n75' && <ShelterN75Stops isKo={isKo} />}
+            {sec.boardingTable === 'shelter-finder' && <WinterFinder isKo={isKo} />}
             {sec.bullets && (
               <ul className={styles.infoList}>
                 {(isKo ? sec.bullets.ko : sec.bullets.en).map((item, j) => (

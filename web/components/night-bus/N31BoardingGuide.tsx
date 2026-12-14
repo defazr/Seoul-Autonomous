@@ -1,3 +1,4 @@
+import { MapAnchor } from '../v2/ui/MapAnchor';
 import { Link } from '../../i18n/navigation';
 import type { NightRoute } from '../../lib/night-bus/data';
 import { NIGHT_META } from '../../lib/night-bus/data';
@@ -70,7 +71,7 @@ export function N31BoardingGuide({ route, locale }: { route: NightRoute; locale:
                       <p className={styles.stopName} lang="ko">{stop.nameKo}</p>
                       <p><span className={styles.ars}>{ars}</span><span className={styles.after}>{ko ? '이후 ' : 'Then '}{ko ? place.nextKo[index] : place.nextEn[index]}</span></p>
                       <div className={styles.links}>
-                        <a href={kakaoMapLink(stop.nameKo, stop.lat, stop.lon)} target="_blank" rel="noopener noreferrer">{ko ? '카카오맵 위치' : 'Location in Kakao Map'}</a>
+                        <MapAnchor href={kakaoMapLink(stop.nameKo, stop.lat, stop.lon)} newTabLabel={ko ? '(새 창)' : '(new tab)'}>{ko ? '카카오맵 위치' : 'Location in Kakao Map'}</MapAnchor>
                         {naverMapLink(stop.nameKo, ars) && <a className="v2-pointer-only" href={naverMapLink(stop.nameKo, ars)} target="_blank" rel="noopener noreferrer">{ko ? '네이버 번호 검색' : 'Search by number in Naver Map'}</a>}
                       </div>
                     </div>

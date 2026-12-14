@@ -1,5 +1,6 @@
 'use client';
 
+import { MapAnchor } from '../../../components/v2/ui/MapAnchor';
 import { useState, useMemo, useRef, useCallback, useEffect, useLayoutEffect, useId, useSyncExternalStore } from 'react';
 import {
   ROUTE_COLORS, ROUTE_LABEL, NODES, ROUTE_POLY, ROUTE_MEMBER,
@@ -451,10 +452,7 @@ function StationCard({ station, sel, toggle, closeCard, closeRef, setFrom, setTo
                     <span className={styles.obCardStopDir}>{towards[no]?.[dir] ?? ''} 방면</span>
                     <span className={styles.obCardStopName}><b>{arsId}</b> {name}</span>
                     <span className={styles.obCardStopLinks}>
-                      {needsPinReview(arsId) ? <span data-pin-review role="note">위치 확인 중입니다. 표지판의 {arsId}번과 위 방면을 확인하세요.</span> : <><a className="v2-touch-only" href={kakaoMapLink(name, lat, lon)}>카카오맵</a>
-                      
-                      <a className="v2-pointer-only" href={kakaoMapLink(name, lat, lon)} target="_blank" rel="noopener noreferrer">카카오맵</a>
-                      </>}{naverMapLink(name, arsId) && <a className="v2-pointer-only" href={naverMapLink(name, arsId)} target="_blank" rel="noopener noreferrer">네이버 검색</a>}
+                      {needsPinReview(arsId) ? <span data-pin-review role="note">위치 확인 중입니다. 표지판의 {arsId}번과 위 방면을 확인하세요.</span> : <MapAnchor href={kakaoMapLink(name, lat, lon)}>카카오맵</MapAnchor>}{naverMapLink(name, arsId) && <a className="v2-pointer-only" href={naverMapLink(name, arsId)} target="_blank" rel="noopener noreferrer">네이버 검색</a>}
                     </span>
                   </span>
                 </li>
@@ -560,8 +558,8 @@ function JourneyBar({ jFrom, jTo, journey, clearAll, focusedDirect, setFocusedDi
       <div className={styles.obJacts}>
         {both && (
           <span className={styles.obMapLinks}>
-            <a href="https://map.kakao.com/" target="_blank" rel="noopener noreferrer">카카오맵 열기</a>
-            <a href="https://map.naver.com/p/directions/-/-/-/transit?c=15.00,0,0,0,dh" target="_blank" rel="noopener noreferrer">네이버 길찾기 · 직접 입력</a>
+            <MapAnchor href="https://map.kakao.com/">카카오맵 열기</MapAnchor>
+            <MapAnchor href="https://map.naver.com/p/directions/-/-/-/transit?c=15.00,0,0,0,dh">네이버 길찾기 · 직접 입력</MapAnchor>
           </span>
         )}
         {!hideReset && <button className={`${styles.obBtn} ${styles.sm} ${styles.ghost}`} onClick={clearAll}>초기화</button>}

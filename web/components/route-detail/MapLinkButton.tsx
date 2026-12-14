@@ -1,3 +1,4 @@
+import { MapAnchor } from '../v2/ui/MapAnchor';
 import { routeSearch } from '../../lib/v2/map-links';
 import { reviewedPin } from '../../lib/v2/reviewed-pins';
 import styles from './MapLinkButton.module.css';
@@ -38,11 +39,11 @@ export function MapLinkButton({ id, displayNameKo, ko, first, turn, last }: MapL
         <strong lang="ko">{displayNameKo}</strong> · {ko ? '기점 → 회차 → 마지막 정류소' : 'Start → turn → last stop'}<br />
         <bdi>{first} → {turn} → {last}</bdi>
       </p>
-      {href && <a href={href} target="_blank" rel="noopener noreferrer" className={styles.link}>
+      {href && <MapAnchor href={href} className={styles.link} newTabLabel={ko ? '(새 창)' : '(new tab)'}>
         <ExternalLinkIcon />
         {route ? (ko ? '카카오맵 노선 검색' : 'Search routes in Kakao Map')
           : (ko ? '카카오맵 기점 위치 · 01037' : 'Kakao Map · start at 01037')}
-      </a>}
+      </MapAnchor>}
       <p className={styles.hint}>
         {route
           ? ko ? '검색 결과에서 서울 노선명과 방면을 확인하세요.' : 'Match the Seoul route name and direction in the results.'

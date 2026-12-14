@@ -1,5 +1,6 @@
 'use client';
 
+import { MapAnchor } from '../v2/ui/MapAnchor';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { kakaoMapLink, naverMapLink, needsPinReview } from '../../lib/v2/map-links';
@@ -218,7 +219,7 @@ export function RouteExplorer({ no, color, colors, dirs, map, labels, hubBase }:
               <button type="button" className={styles.nameBtn} aria-expanded={open} onClick={() => setOpenStop(open ? null : key)}>{s.name}{s.turn ? <em className={styles.turnTag}>{labels.turnaround}</em> : null}</button>
               {open ? <span className={styles.links} aria-label={labels.mapAria}>{needsPinReview(s.arsId) ? <span data-pin-review role="note">{ko
                 ? `위치 확인 중입니다. 정류장 표지의 ${s.arsId}번과 ${no} ${d.toward} 방면을 확인하세요.`
-                : `Location under review. Match stop ID ${s.arsId} and ${no} toward ${d.toward} on the stop sign.`}</span> : <><a className="v2-touch-only" href={kakaoMapLink(s.name, s.lat, s.lon)}>{labels.kakao}</a><a className="v2-pointer-only" href={kakaoMapLink(s.name, s.lat, s.lon)} target="_blank" rel="noopener noreferrer">{labels.kakao}</a></>}{naverMapLink(s.name, s.arsId) && <a className="v2-pointer-only" href={naverMapLink(s.name, s.arsId)} target="_blank" rel="noopener noreferrer">{labels.naver}</a>}</span> : null}
+                : `Location under review. Match stop ID ${s.arsId} and ${no} toward ${d.toward} on the stop sign.`}</span> : <MapAnchor href={kakaoMapLink(s.name, s.lat, s.lon)}>{labels.kakao}</MapAnchor>}{naverMapLink(s.name, s.arsId) && <a className="v2-pointer-only" href={naverMapLink(s.name, s.arsId)} target="_blank" rel="noopener noreferrer">{labels.naver}</a>}</span> : null}
               {s.others.length ? <span className={styles.chips}><span className={styles.meets}>{labels.meets}</span>{s.others.map(chip)}{s.hubSlug ? <a className={styles.hub} href={`${hubBase}/${s.hubSlug}`}>{s.hubName} · {labels.hubLink}</a> : null}</span> : null}
             </span>
           </li>

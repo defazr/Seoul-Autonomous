@@ -1,3 +1,4 @@
+import { MapAnchor } from '../v2/ui/MapAnchor';
 import { reviewedPin } from '../../lib/v2/reviewed-pins';
 import { naverMapLink } from '../../lib/v2/map-links';
 import styles from './FireflyStops.module.css';
@@ -16,14 +17,15 @@ const stops: Pair[] = [
 ];
 
 export function FireflyStops({ isKo }: { isKo: boolean }) {
+  const newTabLabel = isKo ? '(새 창)' : '(new tab)';
   const directions = isKo ? ['홍대 방면', '강남 방면'] : ['To Hongdae', 'To Gangnam'];
   function pin([ars, ko, en]: Stop, place: string, direction: string) {
     const hint = isKo ? ko : en;
     return (
-      <><a className={styles.pin} href={reviewedPin(ars)} target="_blank" rel="noopener noreferrer"
-        aria-label={isKo ? `${place} ${direction} ${hint} 정류소 ${ars} 카카오맵 위치 (새 창)` : `${place}, ${direction}, ${hint}, stop ${ars}. Kakao Map pin (new tab)`}>
+      <><MapAnchor className={styles.pin} href={reviewedPin(ars)} newTabLabel={newTabLabel}
+        ariaLabel={isKo ? `${place} ${direction} ${hint} 정류소 ${ars} 카카오맵 위치` : `${place}, ${direction}, ${hint}, stop ${ars}. Kakao Map pin`}>
         <span>{hint}</span><strong>{ars}<span aria-hidden="true"> ↗</span></strong>
-      </a>
+      </MapAnchor>
       <a className="v2-pointer-only" href={naverMapLink(ko, ars)} target="_blank" rel="noopener noreferrer"
         aria-label={isKo ? `네이버지도 ${ars} 검색 (새 창)` : `Search Naver Map for ${ars} (new tab)`}>
         {isKo ? '네이버 검색' : 'Naver search'}
@@ -47,10 +49,10 @@ export function FireflyStops({ isKo }: { isKo: boolean }) {
         </tbody>
       </table>
       <p>{isKo ? '강남역에서 출발할 때는 ' : 'Starting in Gangnam? Use '}
-        <a href={reviewedPin('22010')} target="_blank" rel="noopener noreferrer">
+        <MapAnchor href={reviewedPin('22010')} newTabLabel={newTabLabel}>
           {isKo ? '신분당선강남역(중) 22010' : 'Shinbundang Line Gangnam Station (Median Bus Lane) 22010'}
-          <span aria-hidden="true"> ↗</span><span className="v2-sr">{isKo ? ' 카카오맵 위치 (새 창)' : ' Kakao Map pin (new tab)'}</span>
-        </a>
+          <span aria-hidden="true"> ↗</span><span className="v2-sr">{isKo ? ' 카카오맵 위치' : ' Kakao Map pin'}</span>
+        </MapAnchor>
       </p>
     </div>
   );

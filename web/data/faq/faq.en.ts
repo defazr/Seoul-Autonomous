@@ -1,11 +1,14 @@
 import type { FAQDocument } from '../../lib/types/faq';
 
+const robotaxiApps =
+  'Use Kakao T to request the Gangnam late-night robotaxi. The Sangam DMC robotaxi is free on weekdays from 10 a.m. to 5 p.m. local time. On launch day (15 December 2026), service starts at 2 p.m. Use the autonomous driving menu in the Shucle app to select eligible pickup and drop-off points.';
+
 export const faqEn: FAQDocument = {
   items: [
     {
       id: 'q1',
       question: 'How do I ride a Seoul autonomous bus?',
-      answer: 'Find a listed stop using the Routes page and check the first/last service times. For buses, T-money or a contactless card can be used at the stop where accepted. For robotaxis, request the service through Kakao T. A safety operator may be onboard during pilot operations.',
+      answer: `Find a listed stop using the Routes page and check the first/last service times. For buses, T-money or a contactless card can be used at the stop where accepted. ${robotaxiApps} A safety operator may be onboard during pilot operations.`,
       sourceTags: ['how-to-ride'],
     },
     {
@@ -47,7 +50,7 @@ export const faqEn: FAQDocument = {
     {
       id: 'q8',
       question: 'What is the difference between an autonomous bus and a robotaxi?',
-      answer: 'Autonomous buses run on listed fixed routes with checked stops and listed times. App and reservation requirements may vary by service — if confirmed details are not shown, check the latest official service information before riding. Robotaxis operate on demand in a service area and require the Kakao T app to request service. Currently, Seoul Autonomous lists 11 fixed bus routes and 1 robotaxi service (Gangnam Robotaxi).',
+      answer: `Autonomous buses run on listed fixed routes with checked stops and listed times. App and reservation requirements may vary by service — if confirmed details are not shown, check the latest official service information before riding. Robotaxis operate on demand in a service area. ${robotaxiApps} Currently, Seoul Autonomous lists 11 fixed bus routes and 1 robotaxi service (Gangnam Robotaxi).`,
       sourceTags: ['routes.json', 'how-to-ride'],
     },
   ],
